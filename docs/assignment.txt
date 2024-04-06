@@ -1,0 +1,58 @@
+https://docs.google.com/document/d/1WsbwFhsbctyUN5M25nCZsT-OQrN_CIgToZNbO2enEtA/edit
+
+https://en.wikipedia.org/wiki/Kinetic_heap
+
+https://github.com/frankfarrell/kds4j
+
+https://github.com/btrekkie/RedBlackNode
+
+>>>
+
+PRIORITY QUEUE
+
+
+Assignment:
+
+
+The assignment is to design and implement a service with a priority queue with the following features:
+
+
+1. Accept work orders with the following attributes:
+   1. ID field - range: (1…Long.MAX_VALUE)
+   2. Date/Time field
+2. Each work order belongs to the specific class:
+   1. Normal
+   2. Priority
+   3. VIP
+   4. Management Override
+3. You can determine the class by work order ID:
+   1. IDs that are evenly divisible by 3 are priority IDs.
+   2. IDs that are evenly divisible by 5 are VIP IDs.
+   3. IDs that are evenly divisible by both 3 and 5 are management override IDs.
+   4. IDs that are not evenly divisible by 3 or 5 are normal IDs.
+4.  IDs must be sorted in the queue according to a formula that varies based on their class:
+   1. Normal IDs are given a rank equal to the number of seconds they've been in the queue: n
+   2. Priority IDs are given a rank equal to the result of applying the following formula to the number of seconds they've been in the queue: max(3; n log n)
+   3. VIP IDs are given a rank equal to the result of applying the following formula to the number of seconds they've been in the queue: max(4; 2n log n)
+   4. Management Override IDs are always ranked ahead of all other IDs and are ranked among themselves according to the number of seconds they've been in the queue.
+5. The queue should be sorted from the highest ranked to the lowest ranked ID.
+6. Date/Time format passed to the service will be defined by you and should be noted somewhere.
+7. Operations to be implemented:
+   1. Enqueue work order (accept ID and Date/Time when the order was added to the queue).
+   2. Deque the top work order (with removal). It should return the highest ranked ID and Date/Time it was entered into the queue.
+   3. Return the list of IDs in the queue sorted from the highest ranked to lowest.
+   4. Removing a specific ID from the queue. This function should accept a single parameter, the ID to remove.
+   5. Get the position of a specific ID in the queue. This function should accept one parameter, the ID to get the position of. It should return the position of the ID in the queue indexed from 0.
+   6. Get the average wait time. This endpoint should accept a single parameter, the current time, and should return the average (mean) number of seconds  that each ID has been waiting in the queue.
+
+
+
+
+
+
+Solution
+
+
+Firstly let’s review our priorities as a function of time. Management priority overrides everything.
+
+>>>
