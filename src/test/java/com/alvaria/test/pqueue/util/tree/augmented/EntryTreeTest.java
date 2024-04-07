@@ -70,7 +70,7 @@ class EntryTreeTest {
 
   @Test
   void vanillaNestedTreeTest() {
-    EntryTree<Integer, EntryTree<Integer, String>> tree = new EntryTree<>();
+    EntryNestedTree<Integer, EntryTree<Integer, String>> tree = new EntryNestedTree<>();
 
     EntryTree<Integer, String> subtree1 = new EntryTree<>();
     subtree1.add(1, "foo11");
@@ -101,7 +101,7 @@ class EntryTreeTest {
 
   @Test
   void nestedTreeTest() {
-    EntryTree<Integer, EntryTree<Integer, String>> tree = new EntryTree<>();
+    EntryNestedTree<Integer, EntryTree<Integer, String>> tree = new EntryNestedTree<>();
 
     EntryTree<Integer, String> subtree1 = new EntryTree<>();
     subtree1.add(1, "foo11");
@@ -133,19 +133,19 @@ class EntryTreeTest {
 
   @Test
   void nestedTreeFullRankTest() {
-    EntryTree<Integer, EntryTree<Integer, String>> tree = new EntryTree<>();
+    EntryNestedTree<Integer, EntryTree<Integer, String>> tree = new EntryNestedTree<>();
 
     EntryTree<Integer, String> subtree1 = new EntryTree<>();
     subtree1.add(1, "foo11");
     subtree1.add(2, "m");
 
     EntryTree<Integer, String> subtree2 = new EntryTree<>();
+    subtree2.add(6, "foo33");
     subtree2.add(0, "foo21");
 
     EntryTree<Integer, String> subtree3 = new EntryTree<>();
     subtree3.add(8, "foo31");
     subtree3.add(15, "foo32");
-    subtree3.add(6, "foo33");
     subtree3.add(6, "foo33");
 
     tree.add(0, subtree1);

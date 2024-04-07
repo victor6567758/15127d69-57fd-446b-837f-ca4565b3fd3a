@@ -11,30 +11,16 @@ import lombok.ToString;
 @EqualsAndHashCode(of={"key"})
 @ToString
 public class Entry<K, T> extends RedBlackNode<Entry<K, T>> {
-  private final K key;
+  protected final K key;
 
-  private final T value;
+  protected final T value;
 
-  private int size;
-
-  private int contentSize;
+  protected int size;
 
 
   @Override
   @SuppressWarnings("unchecked")
   public boolean augment() {
-
-    if (value instanceof EntryTree eValue) {
-      contentSize = eValue.getRoot().getSize();
-    }
-
-    if (left.value instanceof EntryTree lValue) {
-      contentSize += lValue.getRoot().getSize();
-    }
-
-    if (right.value instanceof EntryTree rValue) {
-      contentSize += rValue.getRoot().getSize();
-    }
 
     int newSize = left.size + right.size + 1;
     if (newSize == size) {

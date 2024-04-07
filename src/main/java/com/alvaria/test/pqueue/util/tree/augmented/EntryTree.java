@@ -3,16 +3,36 @@ package com.alvaria.test.pqueue.util.tree.augmented;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
+import java.util.function.BiFunction;
 import lombok.Getter;
 
 public class EntryTree<K extends Comparable<? super K>, T> implements Iterable<Entry<K, T>> {
-  private final Entry<K, T> leaf = new Entry<K, T>(null, null);
 
-  private final Comparator<Entry<K, T>> comparator = new Comparator<Entry<K, T>>() {
+  private final Entry<K, T> leaf;
+
+  private final BiFunction<K, T, Entry<K, T> > nodeCreator;
+
+  @Getter
+  protected Entry<K, T> root;
+
+
+  protected final Comparator<Entry<K, T>> comparator = new Comparator<Entry<K, T>>() {
     public int compare(Entry<K, T> entry1, Entry<K, T> entry2) {
       return entry1.getKey().compareTo(entry2.getKey());
     }
   };
+
+  public EntryTree(BiFunction<K, T, Entry<K, T> > nodeCreator) {
+    this.nodeCreator = nodeCreator;
+    this.leaf = nodeCreator.apply(null, null);
+    root = leaf;
+  }
+
+  public EntryTree() {
+    this.nodeCreator = Entry::new;
+    this.leaf = nodeCreator.apply(null, null);
+    root = leaf;
+  }
 
   private class TreeIterator implements Iterator<Entry<K, T>> {
 
@@ -61,11 +81,9 @@ public class EntryTree<K extends Comparable<? super K>, T> implements Iterable<E
     }
   }
 
-  @Getter
-  private Entry<K, T> root = leaf;
 
   public void add(K key, T value) {
-    root = root.insert(new Entry<K, T>(key, value), false, comparator);
+    root = root.insert(nodeCreator.apply(key, value), false, comparator);
   }
 
   @Override
@@ -111,11 +129,7 @@ public class EntryTree<K extends Comparable<? super K>, T> implements Iterable<E
     return getRankByItemHelper(root, itemNode);
   }
 
-  public int getRankByItem2(K key) {
-    Entry<K, T> itemNode = find(key);
 
-    return getRankByItemHelper2(root, itemNode);
-  }
 
 
   private Entry<K, T> getNodeWithRankHelper(Entry<K, T> entry, int rank) {
@@ -148,20 +162,5 @@ public class EntryTree<K extends Comparable<? super K>, T> implements Iterable<E
 
   }
 
-  private int getRankByItemHelper2(Entry<K, T> entry, Entry<K, T> itemEntry) {
-    if (itemEntry == null) {
-      throw new NoSuchElementException("Element not found");
-    }
 
-    if (comparator.compare(itemEntry, entry) == 0) {
-      return itemEntry.left.getContentSize();
-    }
-
-    if (comparator.compare(itemEntry, entry) < 0) {
-      return getRankByItemHelper2(entry.left, itemEntry);
-    } else {
-      return entry.getContentSize() - 1 + entry.left.getContentSize() + getRankByItemHelper2(entry.right, itemEntry);
-    }
-
-  }
 }
