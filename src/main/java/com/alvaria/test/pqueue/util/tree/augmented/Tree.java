@@ -6,9 +6,6 @@ import java.util.NoSuchElementException;
 
 public class Tree<T extends Comparable<? super T>> implements Iterable<T> {
 
-  /**
-   * The dummy leaf node.
-   */
   private final Node<T> leaf = new Node<T>(null);
 
   private final Comparator<Node<T>> comparator = new Comparator<Node<T>>() {
