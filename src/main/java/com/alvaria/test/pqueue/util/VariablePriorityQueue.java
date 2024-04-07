@@ -7,7 +7,9 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 
 public class VariablePriorityQueue<T> {
+
   private class Node {
+
     T item;
     int priority;
 
@@ -33,8 +35,9 @@ public class VariablePriorityQueue<T> {
 
   public void updatePriority(T item, int newPriority) {
     Integer index = itemIndices.get(item);
-    if (index == null)
+    if (index == null) {
       throw new IllegalArgumentException("Item not found in the queue");
+    }
 
     Node node = heap.get(index);
     int oldPriority = node.priority;
@@ -48,8 +51,9 @@ public class VariablePriorityQueue<T> {
   }
 
   public T extractMax() {
-    if (isEmpty())
+    if (isEmpty()) {
       throw new NoSuchElementException("Queue is empty");
+    }
     T maxItem = heap.get(0).item;
     itemIndices.remove(maxItem);
     heap.set(0, heap.get(heap.size() - 1));
