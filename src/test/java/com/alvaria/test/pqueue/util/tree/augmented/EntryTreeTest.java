@@ -95,7 +95,7 @@ class EntryTreeTest {
     assertThat(rank5_1).isEqualTo(1);
 
     int rank7_1 = tree.getRankByItem2(7);
-    assertThat(rank7_1).isEqualTo(6);
+    assertThat(rank7_1).isEqualTo(3);
 
   }
 
@@ -127,7 +127,7 @@ class EntryTreeTest {
     assertThat(rank5_1).isEqualTo(2);
 
     int rank7_1 = tree.getRankByItem2(7);
-    assertThat(rank7_1).isEqualTo(7);
+    assertThat(rank7_1).isEqualTo(3);
 
   }
 
@@ -151,6 +151,14 @@ class EntryTreeTest {
     tree.add(0, subtree1);
     tree.add(5, subtree2);
     tree.add(7, subtree3);
+
+    int rankSubtree2_6 = subtree2.getRankByItem(6);
+    int rankSubtree2 = tree.getRankByItem2(5);
+    assertThat(rankSubtree2 + rankSubtree2_6).isEqualTo(3);
+
+    int rankSubtree3_8 = subtree3.getRankByItem(8);
+    int rankSubtree3 = tree.getRankByItem2(7);
+    assertThat(rankSubtree3 + rankSubtree3_8).isEqualTo(5);
   }
 
 

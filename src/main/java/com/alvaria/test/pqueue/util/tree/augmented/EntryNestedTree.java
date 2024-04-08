@@ -20,14 +20,14 @@ public class EntryNestedTree<K extends Comparable<? super K>, T> extends EntryTr
     }
 
     if (comparator.compare(itemEntry, entry) == 0) {
-      return ((EntryNested<K, T>) itemEntry.left).getContentSize();
+      return ((EntryNested<K, T>) itemEntry.left).getFullContentSize();
     }
 
     if (comparator.compare(itemEntry, entry) < 0) {
       return getRankByItemHelper2((EntryNested<K, T>) entry.left, itemEntry);
     } else {
-      return entry.getContentSize() - 1 +
-          ((EntryNested<K, T>) itemEntry.left).getContentSize() +
+      return entry.getThisContentSize() +
+          ((EntryNested<K, T>) entry.left).getFullContentSize() +
           getRankByItemHelper2((EntryNested<K, T>) entry.right, itemEntry);
     }
 

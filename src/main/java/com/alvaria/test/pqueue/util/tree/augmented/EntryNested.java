@@ -5,7 +5,9 @@ import lombok.Getter;
 @Getter
 public class EntryNested<K, T> extends Entry<K, T> {
 
-  private int contentSize;
+  private int fullContentSize;
+
+  private int thisContentSize;
 
   public EntryNested(K key, T value) {
     super(key, value);
@@ -16,15 +18,16 @@ public class EntryNested<K, T> extends Entry<K, T> {
   public boolean augment() {
 
     if (value instanceof EntryTree<?, ?> eValue) {
-      contentSize = eValue.getRoot().getSize();
+      fullContentSize = eValue.getRoot().getSize();
+      thisContentSize = fullContentSize;
     }
 
     if (left.value instanceof EntryTree<?, ?> lValue) {
-      contentSize += lValue.getRoot().getSize();
+      fullContentSize += lValue.getRoot().getSize();
     }
 
     if (right.value instanceof EntryTree<?, ?> rValue) {
-      contentSize += rValue.getRoot().getSize();
+      fullContentSize += rValue.getRoot().getSize();
     }
 
     return super.augment();
