@@ -15,7 +15,6 @@ public class EntryTree<K extends Comparable<? super K>, T> implements Iterable<E
   @Getter
   protected Entry<K, T> root;
 
-
   protected final Comparator<Entry<K, T>> comparator = new Comparator<Entry<K, T>>() {
     public int compare(Entry<K, T> entry1, Entry<K, T> entry2) {
       return entry1.getKey().compareTo(entry2.getKey());
