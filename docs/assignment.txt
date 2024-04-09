@@ -24,7 +24,6 @@ Assignment:
 
 The assignment is to design and implement a service with a priority queue with the following features:
 
-
 1. Accept work orders with the following attributes:
    1. ID field - range: (1…Long.MAX_VALUE)
    2. Date/Time field
