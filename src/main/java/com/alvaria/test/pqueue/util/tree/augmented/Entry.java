@@ -17,7 +17,6 @@ public class Entry<K, T> extends RedBlackNode<Entry<K, T>> {
 
   protected int size;
 
-
   @Override
   @SuppressWarnings("unchecked")
   public boolean augment() {

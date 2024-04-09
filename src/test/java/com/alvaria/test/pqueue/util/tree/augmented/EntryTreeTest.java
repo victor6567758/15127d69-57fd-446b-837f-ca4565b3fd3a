@@ -161,5 +161,43 @@ class EntryTreeTest {
     assertThat(rankSubtree3 + rankSubtree3_8).isEqualTo(5);
   }
 
+  @Test
+  void nestedTreeFullRankTreeModificationsTest() {
+    EntryNestedTree<Integer, EntryTree<Integer, String>> tree = new EntryNestedTree<>();
+
+    EntryTree<Integer, String> subtree1 = new EntryTree<>();
+
+    // 1, 3
+    subtree1.add(1, "foo11");
+    subtree1.add(2, "m");
+    subtree1.add(3, "m2");
+    subtree1.remove(2);
+
+    // 0, 1, 6
+    EntryTree<Integer, String> subtree2 = new EntryTree<>();
+    subtree2.add(6, "foo33");
+    subtree2.add(0, "foo21");
+    subtree2.remove(0);
+    subtree2.add(1, "foo212");
+
+    // 6, 7, 14
+    EntryTree<Integer, String> subtree3 = new EntryTree<>();
+    subtree3.add(8, "foo31");
+    subtree3.add(15, "foo32");
+    subtree3.add(6, "foo33");
+    subtree3.add(7, "foo33");
+    subtree3.remove(15);
+    subtree3.remove(8);
+    subtree3.add(14, "foo3214");
+
+    // 0, 7, 9
+    tree.add(0, subtree1);
+    tree.add(5, subtree2);
+    tree.add(7, subtree3);
+    tree.remove(5);
+    tree.add(9, subtree2);
+
+  }
+
 
 }

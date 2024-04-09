@@ -14,20 +14,19 @@ public class EntryNested<K, T> extends Entry<K, T> {
   }
 
   @Override
-  @SuppressWarnings("unchecked")
   public boolean augment() {
 
-    if (value instanceof EntryTree<?, ?> eValue) {
-      fullContentSize = eValue.getRoot().getSize();
+    if (value != null) {
+      fullContentSize = ((EntryTree<?, ?>)value).getRoot().getSize();
       thisContentSize = fullContentSize;
     }
 
-    if (left.value instanceof EntryTree<?, ?> lValue) {
-      fullContentSize += lValue.getRoot().getSize();
+    if (left.value != null) {
+      fullContentSize += ((EntryTree<?, ?>)left.value).getRoot().getSize();
     }
 
-    if (right.value instanceof EntryTree<?, ?> rValue) {
-      fullContentSize += rValue.getRoot().getSize();
+    if (right.value != null) {
+      fullContentSize += ((EntryTree<?, ?>)right.value).getRoot().getSize();
     }
 
     return super.augment();

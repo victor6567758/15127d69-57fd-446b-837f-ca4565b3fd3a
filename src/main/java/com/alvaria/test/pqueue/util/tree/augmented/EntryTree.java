@@ -129,8 +129,6 @@ public class EntryTree<K extends Comparable<? super K>, T> implements Iterable<E
   }
 
 
-
-
   private Entry<K, T> getNodeWithRankHelper(Entry<K, T> entry, int rank) {
     if (rank < 0 || rank >= entry.getSize()) {
       throw new IndexOutOfBoundsException();
@@ -144,19 +142,19 @@ public class EntryTree<K extends Comparable<? super K>, T> implements Iterable<E
     }
   }
 
-  private int getRankByItemHelper(Entry<K, T> entry, Entry<K, T> itemEntry) {
+  private int getRankByItemHelper(Entry<K, T> rootEntry, Entry<K, T> itemEntry) {
     if (itemEntry == null) {
       throw new NoSuchElementException("Element not found");
     }
 
-    if (comparator.compare(itemEntry, entry) == 0) {
+    if (comparator.compare(itemEntry, rootEntry) == 0) {
       return itemEntry.left.getSize();
     }
 
-    if (comparator.compare(itemEntry, entry) < 0) {
-      return getRankByItemHelper(entry.left, itemEntry);
+    if (comparator.compare(itemEntry, rootEntry) < 0) {
+      return getRankByItemHelper(rootEntry.left, itemEntry);
     } else {
-      return 1 + entry.left.getSize() + getRankByItemHelper(entry.right, itemEntry);
+      return 1 + rootEntry.left.getSize() + getRankByItemHelper(rootEntry.right, itemEntry);
     }
 
   }
