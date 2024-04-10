@@ -1,4 +1,4 @@
-package com.alvaria.test.pqueue.util.tree.red_black_node;
+package com.alvaria.test.pqueue.util.tree.rbtree;
 
 import java.lang.reflect.Array;
 import java.util.Collection;

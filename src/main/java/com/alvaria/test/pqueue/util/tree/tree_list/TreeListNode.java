@@ -1,6 +1,6 @@
 package com.alvaria.test.pqueue.util.tree.tree_list;
 
-import com.alvaria.test.pqueue.util.tree.red_black_node.RedBlackNode;
+import com.alvaria.test.pqueue.util.tree.rbtree.RedBlackNode;
 
 /** A node in a TreeList.  See the comments for TreeList. */
 class TreeListNode<T> extends RedBlackNode<TreeListNode<T>> {

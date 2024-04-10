@@ -1,6 +1,6 @@
 package com.alvaria.test.pqueue.util.tree.augmented;
 
-import com.alvaria.test.pqueue.util.tree.red_black_node.RedBlackNode;
+import com.alvaria.test.pqueue.util.tree.rbtree.RedBlackNode;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -10,7 +10,7 @@ import lombok.ToString;
 @Getter
 @EqualsAndHashCode(of={"key"})
 @ToString
-public class Entry<K, T> extends RedBlackNode<Entry<K, T>> {
+public class Entry<K extends Comparable<? super K>, T> extends RedBlackNode<Entry<K, T>> {
   protected final K key;
 
   protected final T value;
@@ -18,7 +18,6 @@ public class Entry<K, T> extends RedBlackNode<Entry<K, T>> {
   protected int size;
 
   @Override
-  @SuppressWarnings("unchecked")
   public boolean augment() {
 
     int newSize = left.size + right.size + 1;

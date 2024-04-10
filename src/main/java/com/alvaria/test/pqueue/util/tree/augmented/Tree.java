@@ -6,7 +6,7 @@ import java.util.NoSuchElementException;
 import java.util.function.BiFunction;
 import lombok.Getter;
 
-public class EntryTree<K extends Comparable<? super K>, T> implements Iterable<Entry<K, T>> {
+public class Tree<K extends Comparable<? super K>, T> implements Iterable<Entry<K, T>> {
 
   private final Entry<K, T> leaf;
 
@@ -21,16 +21,14 @@ public class EntryTree<K extends Comparable<? super K>, T> implements Iterable<E
     }
   };
 
-  public EntryTree(BiFunction<K, T, Entry<K, T> > nodeCreator) {
+  public Tree(BiFunction<K, T, Entry<K, T> > nodeCreator) {
     this.nodeCreator = nodeCreator;
     this.leaf = nodeCreator.apply(null, null);
     root = leaf;
   }
 
-  public EntryTree() {
-    this.nodeCreator = Entry::new;
-    this.leaf = nodeCreator.apply(null, null);
-    root = leaf;
+  public Tree() {
+    this(Entry::new);
   }
 
   private class TreeIterator implements Iterator<Entry<K, T>> {
@@ -87,7 +85,7 @@ public class EntryTree<K extends Comparable<? super K>, T> implements Iterable<E
 
   @Override
   public Iterator<Entry<K, T>> iterator() {
-    return new EntryTree.TreeIterator();
+    return new Tree.TreeIterator();
   }
 
   public Entry<K, T> find(K key) {
@@ -129,7 +127,7 @@ public class EntryTree<K extends Comparable<? super K>, T> implements Iterable<E
   }
 
 
-  private Entry<K, T> getNodeWithRankHelper(Entry<K, T> entry, int rank) {
+  protected Entry<K, T> getNodeWithRankHelper(Entry<K, T> entry, int rank) {
     if (rank < 0 || rank >= entry.getSize()) {
       throw new IndexOutOfBoundsException();
     }
@@ -142,7 +140,7 @@ public class EntryTree<K extends Comparable<? super K>, T> implements Iterable<E
     }
   }
 
-  private int getRankByItemHelper(Entry<K, T> rootEntry, Entry<K, T> itemEntry) {
+  protected int getRankByItemHelper(Entry<K, T> rootEntry, Entry<K, T> itemEntry) {
     if (itemEntry == null) {
       throw new NoSuchElementException("Element not found");
     }

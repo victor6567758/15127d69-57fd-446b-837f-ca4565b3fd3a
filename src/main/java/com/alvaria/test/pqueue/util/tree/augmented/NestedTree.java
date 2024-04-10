@@ -2,27 +2,24 @@ package com.alvaria.test.pqueue.util.tree.augmented;
 
 import java.util.NoSuchElementException;
 
-public class EntryNestedTree<K extends Comparable<? super K>, T> extends EntryTree<K, T> {
+public class NestedTree<K extends Comparable<? super K>, T extends Tree<K, ?>> extends Tree<K, T> {
 
-  public EntryNestedTree() {
+  public NestedTree() {
     super(EntryNested::new);
   }
+
 
   public int getRankByItem2(K key) {
     EntryNested<K, T> itemNode = (EntryNested<K, T>) find(key);
     return getRankByItemHelper2((EntryNested<K, T>) root, itemNode);
   }
 
-  public <K2>  int getFullRank(K key1, K key2) {
-    EntryNested<K, T> itemNode = (EntryNested<K, T>) find(key1);
-    int rank1 = getRankByItemHelper2((EntryNested<K, T>) root, itemNode);
+  public int getFullRank(K upperKey, K innerKey) {
+    EntryNested<K, T> upperNode = (EntryNested<K, T>) find(upperKey);
+    int rank1 = getRankByItemHelper2((EntryNested<K, T>)root, upperNode);
 
-    if (itemNode.getValue() instanceof EntryTree<?,?> internalTree) {
-      int rank2 = internalTree.getRankByItem(key2);
-    } else {
-      throw new IllegalArgumentException("Invalid internal tree");
-    }
-
+    int rank2 = upperNode.getValue().getRankByItem(innerKey);
+    return rank1 + rank2;
   }
 
   private int getRankByItemHelper2(EntryNested<K, T> rootEntry, EntryNested<K, T> itemEntry) {

@@ -3,7 +3,7 @@ package com.alvaria.test.pqueue.util.tree.augmented;
 import lombok.Getter;
 
 @Getter
-public class EntryNested<K, T> extends Entry<K, T> {
+public class EntryNested<K extends Comparable<? super K>, T> extends Entry<K, T> {
 
   private int fullContentSize;
 
@@ -17,16 +17,16 @@ public class EntryNested<K, T> extends Entry<K, T> {
   public boolean augment() {
 
     if (value != null) {
-      fullContentSize = ((EntryTree<?, ?>)value).getRoot().getSize();
+      fullContentSize = ((Tree<?, ?>)value).getRoot().getSize();
       thisContentSize = fullContentSize;
     }
 
     if (left.value != null) {
-      fullContentSize += ((EntryTree<?, ?>)left.value).getRoot().getSize();
+      fullContentSize += ((Tree<?, ?>)left.value).getRoot().getSize();
     }
 
     if (right.value != null) {
-      fullContentSize += ((EntryTree<?, ?>)right.value).getRoot().getSize();
+      fullContentSize += ((Tree<?, ?>)right.value).getRoot().getSize();
     }
 
     return super.augment();

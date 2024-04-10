@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.ListIterator;
 import java.util.NoSuchElementException;
 
-import com.alvaria.test.pqueue.util.tree.red_black_node.RedBlackNode;
+import com.alvaria.test.pqueue.util.tree.rbtree.RedBlackNode;
 
 /**
  * Implements a list using a self-balancing binary search tree augmented by subtree size.  The benefit of this compared

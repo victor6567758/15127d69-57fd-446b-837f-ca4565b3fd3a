@@ -1,4 +1,4 @@
-package com.alvaria.test.pqueue.util.tree.red_black_node;
+package com.alvaria.test.pqueue.util.tree.rbtree;
 
 /**
  * Wraps a value using reference equality.  In other words, two references are equal only if their values are the same
