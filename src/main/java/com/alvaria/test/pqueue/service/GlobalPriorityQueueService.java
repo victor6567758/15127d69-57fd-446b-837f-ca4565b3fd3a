@@ -18,5 +18,6 @@ public interface GlobalPriorityQueueService {
 
   void clear();
 
+  void initialize(int curTimeEpochSec);
 
 }

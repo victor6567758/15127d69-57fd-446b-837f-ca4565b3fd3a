@@ -1,21 +1,15 @@
 package com.alvaria.test.pqueue.service;
 
-import com.alvaria.test.pqueue.model.QueueCategory;
+import com.alvaria.test.pqueue.model.OrderCategory;
 import com.alvaria.test.pqueue.model.QueueData;
-import com.alvaria.test.pqueue.util.MaxIterableAdapter;
 import com.alvaria.test.pqueue.util.Util;
-import com.alvaria.test.pqueue.util.pqueue.OrderPriorityQueue;
-import com.alvaria.test.pqueue.util.pqueue.OrderPriorityQueueFactory;
+import com.alvaria.test.pqueue.util.tree.augmented.Entry;
+import com.alvaria.test.pqueue.util.tree.augmented.NestedTree;
+import com.alvaria.test.pqueue.util.tree.augmented.Tree;
+import com.google.common.annotations.VisibleForTesting;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.locks.ReentrantReadWriteLock;
-import java.util.concurrent.locks.ReentrantReadWriteLock.ReadLock;
-import java.util.concurrent.locks.ReentrantReadWriteLock.WriteLock;
 import java.util.function.Function;
-import java.util.stream.Collectors;
-import java.util.stream.StreamSupport;
-import javax.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -23,236 +17,83 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class GlobalPriorityQueueServiceImpl implements GlobalPriorityQueueService {
 
-  private static final QueueCategory[] SECOND_PRIORITY_QUEUES =
-      {QueueCategory.VIP, QueueCategory.PRIORITY, QueueCategory.NORMAL};
-  private static final QueueCategory[] ALL_PRIORITY_QUEUES =
-      {QueueCategory.MANAGEMENT, QueueCategory.VIP, QueueCategory.PRIORITY, QueueCategory.NORMAL};
-
-  private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
-  private final ReadLock readLock = lock.readLock();
-  private final WriteLock writeLock = lock.writeLock();
-
-
-  private final OrderPriorityQueue[] queues = new OrderPriorityQueue[]{
-      OrderPriorityQueueFactory.create(),
-      OrderPriorityQueueFactory.create(),
-      OrderPriorityQueueFactory.create(),
-      OrderPriorityQueueFactory.create()
+  private final static int[][] INTERNAL_PRIORITIES=  {
+      // MANAGEMENT, PRIORITY, VIP, NORMAL
+      {Integer.MIN_VALUE, 1, Integer.MIN_VALUE + 1, 2}, // 1..2
+      {Integer.MIN_VALUE, 2, Integer.MIN_VALUE + 1, 2}, // 3
+      {Integer.MIN_VALUE, 2, Integer.MIN_VALUE + 1, 1}, // 4..9
+      {Integer.MIN_VALUE, 2, Integer.MIN_VALUE + 1, 2}, // 10
+      {Integer.MIN_VALUE, 1, Integer.MIN_VALUE + 1, 2}  // 11..
   };
 
-  private int startSec;
+  private final NestedTree<Integer, QueueData, Tree<QueueData, Integer>> tree = new NestedTree<>();
 
-  @PostConstruct
-  public void initialize() {
-    startSec = getCurrentStartTimeSec();
-  }
+  private int startSec = -1;
+
+  private int curN = -1;
+
+  private int prevN = -1;
 
   @Override
-  public void enqueue(QueueData queueData) {
-
-    checkRequestTime(queueData.getEnqueueTimeSec());
+  public synchronized void enqueue(QueueData queueData) {
+    proceedTime(queueData.getEnqueueTimeSec());
 
     if (queueData.getId() < 1) {
       throw new IllegalArgumentException("ID must be greater than 0");
     }
 
-    QueueCategory queueType = QueueData.getOrderCategory(queueData);
-
-    writeLock.lock();
-    try {
-      queues[queueType.getIdx()].enqueue(queueData);
-    } finally {
-      writeLock.unlock();
+    int curIntPriority = resolveInternalPriority(curN, QueueData.getOrderCategory(queueData));
+    Entry<Integer, Tree<QueueData, Integer>> subtreeEntry = tree.findByKey(curIntPriority);
+    if (subtreeEntry == null) {
+      subtreeEntry = tree.add(curIntPriority, new Tree<>());
     }
 
-    log.debug("Enqueued: {}", queueData);
+    subtreeEntry.getValue().insertIfEmpty(queueData, (key) -> -1);
   }
 
   @Override
-  public QueueData dequeue(int curTimeEpochSec) {
-    checkRequestTime(curTimeEpochSec);
+  public synchronized QueueData dequeue(int curTimeEpochSec) {
 
-    QueueData dequeuedData = null;
-    writeLock.lock();
-    try {
+    proceedTime(curTimeEpochSec);
 
-      if (!queues[QueueCategory.MANAGEMENT.getIdx()].isEmpty()) {
-        dequeuedData = queues[QueueCategory.MANAGEMENT.getIdx()].removeFirst();
-      } else {
-        QueueCategory priorityType = getQueueCategoryWithMaxPriority(curTimeEpochSec);
-        if (priorityType != QueueCategory.DUMMY) {
-          dequeuedData = queues[priorityType.getIdx()].removeFirst();
-        }
-      }
-    } finally {
-      writeLock.unlock();
-    }
+    Tree<QueueData, Integer> subtree = tree.min().getValue();
+    Entry<QueueData, Integer> minVal = subtree.removeMinElement();
+    return minVal.getKey();
+  }
 
-    if (dequeuedData == null) {
-      throw new IllegalArgumentException("Queue is empty");
-    }
+  @Override
+  public synchronized List<Long> getIdListSortedByPriority(int curTimeEpochSec) {
 
-    if (log.isDebugEnabled()) {
-      QueueCategory queueCategory = QueueData.getOrderCategory(dequeuedData);
-      double priorityDequeued =
-          QueueData.getPriority(queueCategory, curTimeEpochSec - dequeuedData.getEnqueueTimeSec());
+    proceedTime(curTimeEpochSec);
 
-      log.debug("Dequeued: {}, priority: {}, category: {}", dequeuedData,
-          priorityDequeued, queueCategory);
-    }
-    return dequeuedData;
+    List<Long> result = new ArrayList<>();
+    return List.of();
   }
 
   @Override
   public void remove(long id) {
-    writeLock.lock();
-    try {
-      for (QueueCategory queueType : ALL_PRIORITY_QUEUES) {
-        if (!queues[queueType.getIdx()].isEmpty() && queues[queueType.getIdx()].remove(id) != null) {
-          return;
-        }
-      }
-    } finally {
-      writeLock.unlock();
-    }
-  }
 
-  @Override
-  public List<Long> getIdListSortedByPriority(int curTimeEpochSec) {
-    checkRequestTime(curTimeEpochSec);
-    OrderPriorityQueue managementQueue = queues[QueueCategory.MANAGEMENT.getIdx()];
-    List<Long> result = new ArrayList<>();
-
-    readLock.lock();
-    try {
-
-      if (!managementQueue.isEmpty()) {
-        StreamSupport
-            .stream(managementQueue.spliterator(), false)
-            .map(QueueData::getId)
-            .forEach(result::add);
-      }
-
-      StreamSupport.stream(getNonManIterableAdapter(curTimeEpochSec).spliterator(), false)
-          .map(QueueData::getId)
-          .forEach(result::add);
-
-
-    } finally {
-      readLock.unlock();
-    }
-
-    return result;
   }
 
   @Override
   public int getPosition(long id, int curTimeEpochSec) {
-    checkRequestTime(curTimeEpochSec);
-    OrderPriorityQueue managementQueue = queues[QueueCategory.MANAGEMENT.getIdx()];
-
-    int otherRank = -1;
-    int managementRank = -1;
-
-    readLock.lock();
-    try {
-
-      if (!managementQueue.isEmpty()) {
-        managementRank = managementQueue.getRankPosition(id);
-        if (managementRank >= 0) {
-          return managementRank;
-        }
-      }
-      otherRank = getRankPositionInQueue(getNonManIterableAdapter(curTimeEpochSec), id);
-
-    } finally {
-      readLock.unlock();
-    }
-
-    if (otherRank < 0) {
-      throw new IllegalArgumentException("Cannot find a position for Order ID: " + id);
-    }
-
-    int result = managementQueue.size() + otherRank;
-    log.debug("Found position for data with {}: {}", id, result);
-
-    return result;
+    return 0;
   }
-
 
   @Override
   public double getAverageWaitTime(int curTimeEpochSec) {
-
-    checkRequestTime(curTimeEpochSec);
-
-    readLock.lock();
-    try {
-
-      return Arrays.stream(queues).flatMap(queue -> StreamSupport.stream(queue.spliterator(), false))
-          .mapToDouble(value -> curTimeEpochSec - value.getEnqueueTimeSec())
-          .average().orElse(-1.0);
-
-    } finally {
-      readLock.unlock();
-    }
+    return 0;
   }
 
   @Override
   public void clear() {
-    writeLock.lock();
-    try {
-      Arrays.stream(queues).forEach(
-          queue -> {
-            if (!queue.isEmpty()) {
-              queue.clear();
-            }
-          }
-      );
-    } finally {
-      writeLock.unlock();
+
+  }
+
+  private void proceedTime(int curTimeEpochSec) {
+    if (startSec ==-1) {
+      throw new IllegalArgumentException("Did you forget to call initialize(...)?");
     }
-  }
-
-  private QueueCategory getQueueCategoryWithMaxPriority(int curTimeEpochSec) {
-    double priority = -1.0;
-    QueueCategory priorityCategory = QueueCategory.DUMMY;
-    for (QueueCategory queueType : SECOND_PRIORITY_QUEUES) {
-
-      QueueData peeked = queues[queueType.getIdx()].isEmpty() ? null : queues[queueType.getIdx()].peekFirst();
-      if (peeked != null) {
-        double newPriority = QueueData.getPriority(queueType, curTimeEpochSec - peeked.getEnqueueTimeSec());
-        if (newPriority > priority) {
-          priorityCategory = queueType;
-          priority = newPriority;
-        }
-      }
-    }
-
-    return priorityCategory;
-  }
-
-
-  private MaxIterableAdapter<QueueData> getNonManIterableAdapter(int curTimeEpochSec) {
-    return new MaxIterableAdapter<>(
-        Arrays.stream(SECOND_PRIORITY_QUEUES)
-            .map(elem -> (Function<QueueData, Double>) queueData ->
-                QueueData.getPriority(elem, curTimeEpochSec - queueData.getEnqueueTimeSec()))
-            .collect(Collectors.toList()),
-        Arrays.stream(SECOND_PRIORITY_QUEUES).map(elem -> queues[elem.getIdx()].iterator()).collect(Collectors.toList())
-    );
-  }
-
-  private int getRankPositionInQueue(Iterable<QueueData> iterable, long id) {
-    int idx = 0;
-    for (QueueData queueData : iterable) {
-      if (queueData.getId() == id) {
-        return idx;
-      }
-      idx++;
-    }
-    return -1;
-  }
-
-  private void checkRequestTime(int curTimeEpochSec) {
     int curTimeSec = getCurrentOperationTimeSec();
     if (curTimeEpochSec < startSec || curTimeEpochSec > curTimeSec) {
       throw new IllegalArgumentException(String.format(
@@ -262,15 +103,51 @@ public class GlobalPriorityQueueServiceImpl implements GlobalPriorityQueueServic
           Util.epochSecondToString(curTimeSec)));
     }
 
+    int newCurN = curTimeEpochSec - startSec;
+    if (curN != newCurN) {
+      advanceTime();
+
+      prevN = curN;
+      curN = curTimeEpochSec - startSec;
+      log.info("New time points: prev - {}, current - {}", prevN, curN);
+    }
   }
 
+  @VisibleForTesting
   public int getCurrentStartTimeSec() {
     return Util.getNowCurrentEpochSeconds();
   }
 
+  @VisibleForTesting
   public int getCurrentOperationTimeSec() {
     return Util.getNowCurrentEpochSeconds();
   }
+
+  @Override
+  public void initialize(int curTimeEpochSec) {
+    startSec = curTimeEpochSec;
+    prevN = 0;
+    curN = 1;
+  }
+
+  private int resolveInternalPriority(int n, OrderCategory category) {
+    return INTERNAL_PRIORITIES[n][category.getIdx()];
+  }
+
+  private void advanceTime() {
+    if (prevN  == 0 && curN >= 1 ) {
+
+    } else if (prevN == 2 && curN == 3) {
+
+    } else if (prevN == 3 && curN >= 4) {
+
+    } else if (prevN == 8 && curN == 10) {
+
+    } else if (prevN == 10 && curN >= 11) {
+
+    }
+  }
+
 
 
 }

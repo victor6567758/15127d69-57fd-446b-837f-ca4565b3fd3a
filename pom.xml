@@ -22,6 +22,7 @@
 		<commons-collections4-ver>4.4</commons-collections4-ver>
 		<testcontainers-ver>1.16.3</testcontainers-ver>
 		<actuator-ver>2.6.6</actuator-ver>
+		<guava-ver>23.0</guava-ver>
 		<spring-fox-ver>3.0.0</spring-fox-ver>
 	</properties>
 
@@ -29,6 +30,12 @@
 
 
 	<dependencies>
+
+		<dependency>
+			<groupId>com.google.guava</groupId>
+			<artifactId>guava</artifactId>
+			<version>${guava-ver}</version>
+		</dependency>
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

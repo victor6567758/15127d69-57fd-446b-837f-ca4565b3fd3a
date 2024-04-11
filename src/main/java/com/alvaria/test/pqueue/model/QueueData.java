@@ -3,12 +3,12 @@ package com.alvaria.test.pqueue.model;
 import lombok.Data;
 
 @Data
-public class QueueData {
+public class QueueData implements Comparable<QueueData>{
 
   private final int enqueueTimeSec;
   private final long id;
 
-  public static double getPriority(QueueCategory queueType, int secs) {
+  public static double getPriority(OrderCategory queueType, int secs) {
 
     if (secs < 0) {
       throw new IllegalArgumentException("Invalid number of seconds for queued data");
@@ -28,19 +28,28 @@ public class QueueData {
     }
   }
 
-  public static QueueCategory getOrderCategory(QueueData queueData) {
+  public static OrderCategory getOrderCategory(QueueData queueData) {
     boolean div3 = queueData.getId() % 3 == 0;
     boolean div5 = queueData.getId() % 5 == 0;
     if (div3 && div5) {
-      return QueueCategory.MANAGEMENT;
+      return OrderCategory.MANAGEMENT;
     } else if (div5) {
-      return QueueCategory.VIP;
+      return OrderCategory.VIP;
     } else if (div3) {
-      return QueueCategory.PRIORITY;
+      return OrderCategory.PRIORITY;
     }
-    return QueueCategory.NORMAL;
+    return OrderCategory.NORMAL;
   }
 
 
+  @Override
+  public int compareTo(QueueData o) {
+    int cmp = Integer.compare(enqueueTimeSec, o.enqueueTimeSec);
+    if (cmp != 0) {
+      cmp  = Long.compare(id, o.id);
+    }
 
+    return cmp;
+
+  }
 }

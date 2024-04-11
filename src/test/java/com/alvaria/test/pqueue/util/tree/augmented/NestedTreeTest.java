@@ -8,7 +8,7 @@ class NestedTreeTest {
 
   @Test
   void vanillaNestedTreeTest() {
-    NestedTree<Integer, Tree<Integer, String>> tree = new NestedTree<>();
+    NestedTree<Integer, Integer, Tree<Integer, String>> tree = new NestedTree<>();
 
     Tree<Integer, String> subtree1 = new Tree<>();
     subtree1.add(1, "foo11");
@@ -39,7 +39,7 @@ class NestedTreeTest {
 
   @Test
   void nestedTreeTest() {
-    NestedTree<Integer, Tree<Integer, String>> tree = new NestedTree<>();
+    NestedTree<Integer, Integer, Tree<Integer, String>> tree = new NestedTree<>();
 
     Tree<Integer, String> subtree1 = new Tree<>();
     subtree1.add(1, "foo11");
@@ -80,7 +80,7 @@ class NestedTreeTest {
 
   @Test
   void nestedTreeFullRankTest() {
-    NestedTree<Integer, Tree<Integer, String>> tree = new NestedTree<>();
+    NestedTree<Integer, Integer, Tree<Integer, String>> tree = new NestedTree<>();
 
     Tree<Integer, String> subtree1 = new Tree<>();
     subtree1.add(1, "foo11");
@@ -105,7 +105,7 @@ class NestedTreeTest {
 
   @Test
   void nestedTreeFullRankTreeModificationsTest() {
-    NestedTree<Integer, Tree<Integer, String>> tree = new NestedTree<>();
+    NestedTree<Integer, Integer, Tree<Integer, String>> tree = new NestedTree<>();
 
     Tree<Integer, String> subtree1 = new Tree<>();
 
@@ -148,6 +148,123 @@ class NestedTreeTest {
     assertThat(tree.getRankByItem2(9)).isEqualTo(5);
 
     assertThat(tree.getFullRank(7, 7)).isEqualTo(3);
+
+  }
+
+  @Test
+  void nestedTreeFullRankRemoveItemsTest() {
+    NestedTree<Integer, Integer, Tree<Integer, String>> tree = new NestedTree<>();
+
+    Tree<Integer, String> subtree1 = new Tree<>();
+    subtree1.add(1, "foo11");
+    subtree1.add(2, "m");
+    subtree1.add(3, "m2");
+
+    Tree<Integer, String> subtree2 = new Tree<>();
+    subtree2.add(6, "foo33");
+    subtree2.add(0, "foo21");
+
+    tree.add(0, subtree1);
+    tree.add(5, subtree2);
+
+    assertThat(tree.getFullRank(0, 2)).isEqualTo(1);
+    assertThat(tree.getFullRank(5, 6)).isEqualTo(4);
+
+    subtree2.remove(0);
+    assertThat(tree.getFullRank(0, 1)).isEqualTo(0);
+    assertThat(tree.getFullRank(0, 2)).isEqualTo(1);
+    assertThat(tree.getFullRank(0, 3)).isEqualTo(2);
+    assertThat(tree.getFullRank(5, 6)).isEqualTo(3);
+
+
+  }
+
+  @Test
+  void nestedTreeFullRankAddItemsTest() {
+    NestedTree<Integer, Integer, Tree<Integer, String>> tree = new NestedTree<>();
+
+    Tree<Integer, String> subtree1 = new Tree<>();
+    subtree1.add(1, "foo11");
+    subtree1.add(2, "m");
+    subtree1.add(3, "m2");
+
+    Tree<Integer, String> subtree2 = new Tree<>();
+    subtree2.add(6, "foo33");
+    subtree2.add(0, "foo21");
+
+    tree.add(0, subtree1);
+    tree.add(5, subtree2);
+
+    assertThat(tree.getFullRank(0, 2)).isEqualTo(1);
+
+    assertThat(tree.getFullRank(5, 0)).isEqualTo(3);
+    assertThat(tree.getFullRank(5, 6)).isEqualTo(4);
+
+    // 0, 1, 6
+    subtree2.add(1, "foo21");
+
+    assertThat(tree.getFullRank(0, 1)).isEqualTo(0);
+    assertThat(tree.getFullRank(0, 2)).isEqualTo(1);
+    assertThat(tree.getFullRank(0, 3)).isEqualTo(2);
+
+    assertThat(tree.getFullRank(5, 0)).isEqualTo(3);
+    assertThat(tree.getFullRank(5, 1)).isEqualTo(4);
+    assertThat(tree.getFullRank(5, 6)).isEqualTo(5);
+
+  }
+
+  @Test
+  void nestedTreeFullRankAddItemsAdvancedTest() {
+    NestedTree<Integer, Integer, Tree<Integer, String>> tree = new NestedTree<>();
+
+    Tree<Integer, String> subtree1 = new Tree<>();
+    subtree1.add(1, "foo11");
+    subtree1.add(2, "m");
+    subtree1.add(3, "m2");
+
+    Tree<Integer, String> subtree2 = new Tree<>();
+    subtree2.add(6, "foo33");
+    subtree2.add(0, "foo21");
+
+    Tree<Integer, String> subtree3 = new Tree<>();
+    subtree3.add(6, "foo33");
+    subtree3.add(0, "foo33");
+    subtree3.add(1, "foo34");
+
+    tree.add(0, subtree1);
+    tree.add(5, subtree2);
+    tree.add(9, subtree3);
+
+    assertThat(tree.getFullRank(0, 1)).isEqualTo(0);
+    assertThat(tree.getFullRank(0, 2)).isEqualTo(1);
+    assertThat(tree.getFullRank(0, 3)).isEqualTo(2);
+
+    assertThat(tree.getFullRank(5, 0)).isEqualTo(3);
+    assertThat(tree.getFullRank(5, 6)).isEqualTo(4);
+
+    assertThat(tree.getFullRank(9, 0)).isEqualTo(5);
+    assertThat(tree.getFullRank(9, 1)).isEqualTo(6);
+    assertThat(tree.getFullRank(9, 6)).isEqualTo(7);
+
+    //
+    subtree2.add(1, "foo21");
+    subtree3.add(5, "foo34");
+    subtree1.remove(2);
+
+    // 1, 3
+    assertThat(tree.getFullRank(0, 1)).isEqualTo(0);
+    assertThat(tree.getFullRank(0, 3)).isEqualTo(1);
+
+    // 0, 1, 6
+    assertThat(tree.getFullRank(5, 0)).isEqualTo(2);
+    assertThat(tree.getFullRank(5, 1)).isEqualTo(3);
+    assertThat(tree.getFullRank(5, 6)).isEqualTo(4);
+
+    // 0, 1, 5, 6
+    assertThat(tree.getFullRank(9, 0)).isEqualTo(5);
+    assertThat(tree.getFullRank(9, 1)).isEqualTo(6);
+    assertThat(tree.getFullRank(9, 5)).isEqualTo(7);
+    assertThat(tree.getFullRank(9, 6)).isEqualTo(8);
 
   }
 }

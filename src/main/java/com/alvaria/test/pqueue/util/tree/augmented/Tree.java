@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import lombok.Getter;
 
 public class Tree<K extends Comparable<? super K>, T> implements Iterable<Entry<K, T>> {
@@ -79,8 +80,10 @@ public class Tree<K extends Comparable<? super K>, T> implements Iterable<Entry<
   }
 
 
-  public void add(K key, T value) {
-    root = root.insert(nodeCreator.apply(key, value), false, comparator);
+  public Entry<K, T> add(K key, T value) {
+    Entry<K, T> newEntry = nodeCreator.apply(key, value);
+    root = root.insert(newEntry, false, comparator);
+    return newEntry;
   }
 
   @Override
@@ -103,17 +106,61 @@ public class Tree<K extends Comparable<? super K>, T> implements Iterable<Entry<
     return null;
   }
 
+  public Entry<K, T> findByKey(K key) {
+    return find(key);
+  }
+
+  public T insertIfEmptyOrResolve(K key, Function<K, T> supplier) {
+    Entry<K, T> entry = find(key);
+    if (entry == null) {
+      T value = supplier.apply(key);
+      root.insert(nodeCreator.apply(key, value), false, comparator);
+      return value;
+    } else {
+      return entry.getValue();
+    }
+  }
+
+  public Entry<K, T> insertIfEmpty(K key, Function<K, T> supplier) {
+    Entry<K, T> entry = find(key);
+    if (entry == null) {
+      T value = supplier.apply(key);
+      Entry<K, T> newEntry = nodeCreator.apply(key, value);
+      root.insert(newEntry, false, comparator);
+      return newEntry;
+    } else {
+      throw new IllegalArgumentException("Key: " + key + " already exists");
+    }
+  }
+
+
   public boolean contains(K key) {
     return find(key) != null;
   }
 
-  public void remove(K key) {
-    Entry<K, T> node = find(key);
-    if (node != null) {
-      root = node.remove();
+  public Entry<K, T> remove(K key) {
+    Entry<K, T> entry = find(key);
+    if (entry != null) {
+      root = entry.remove();
+      return entry;
     } else {
       throw new NoSuchElementException("Element with key: " + key + " not found");
     }
+  }
+
+  public Entry<K, T> removeMinElement() {
+    Entry<K, T> minElement = min();
+    root = minElement.remove();
+    return minElement;
+  }
+
+  public Entry<K, T> min() {
+    Iterator<Entry<K, T>> iterator = iterator();
+    if (iterator.hasNext()) {
+      return iterator.next();
+    }
+
+    throw new IllegalArgumentException("Cannot find minimum element");
   }
 
   public Entry<K, T> getItemWithRank(int rank) {
