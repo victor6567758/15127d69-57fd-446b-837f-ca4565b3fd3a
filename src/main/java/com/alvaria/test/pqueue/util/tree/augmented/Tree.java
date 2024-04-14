@@ -91,7 +91,7 @@ public class Tree<K extends Comparable<? super K>, T> implements Iterable<Entry<
     return new Tree.TreeIterator();
   }
 
-  public Entry<K, T> find(K key) {
+  public Entry<K, T> findNoException(K key) {
     Entry<K, T> node = root;
     while (!node.isLeaf()) {
       int c = key.compareTo(node.getKey());
@@ -107,27 +107,16 @@ public class Tree<K extends Comparable<? super K>, T> implements Iterable<Entry<
   }
 
   public Entry<K, T> findByKey(K key) {
-    return find(key);
+    return findNoException(key);
   }
 
-  public T insertIfEmptyOrResolve(K key, Function<K, T> supplier) {
-    Entry<K, T> entry = find(key);
-    if (entry == null) {
-      T value = supplier.apply(key);
-      root.insert(nodeCreator.apply(key, value), false, comparator);
-      return value;
-    } else {
-      return entry.getValue();
-    }
-  }
+
 
   public Entry<K, T> insertIfEmpty(K key, Function<K, T> supplier) {
-    Entry<K, T> entry = find(key);
+    Entry<K, T> entry = findNoException(key);
     if (entry == null) {
       T value = supplier.apply(key);
-      Entry<K, T> newEntry = nodeCreator.apply(key, value);
-      root.insert(newEntry, false, comparator);
-      return newEntry;
+      return add(key, value);
     } else {
       throw new IllegalArgumentException("Key: " + key + " already exists");
     }
@@ -135,16 +124,26 @@ public class Tree<K extends Comparable<? super K>, T> implements Iterable<Entry<
 
 
   public boolean contains(K key) {
-    return find(key) != null;
+    return findNoException(key) != null;
   }
 
   public Entry<K, T> remove(K key) {
-    Entry<K, T> entry = find(key);
+    Entry<K, T> entry = findNoException(key);
     if (entry != null) {
       root = entry.remove();
       return entry;
     } else {
       throw new NoSuchElementException("Element with key: " + key + " not found");
+    }
+  }
+
+  public Entry<K, T> removeNoException(K key) {
+    Entry<K, T> entry = findNoException(key);
+    if (entry != null) {
+      root = entry.remove();
+      return entry;
+    } else {
+      return null;
     }
   }
 
@@ -168,11 +167,14 @@ public class Tree<K extends Comparable<? super K>, T> implements Iterable<Entry<
   }
 
   public int getRankByItem(K key) {
-    Entry<K, T> itemNode = find(key);
+    Entry<K, T> itemNode = findNoException(key);
 
     return getRankByItemHelper(root, itemNode);
   }
 
+  public int size() {
+    return root.size;
+  }
 
   protected Entry<K, T> getNodeWithRankHelper(Entry<K, T> entry, int rank) {
     if (rank < 0 || rank >= entry.getSize()) {

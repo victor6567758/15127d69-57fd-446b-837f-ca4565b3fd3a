@@ -84,4 +84,22 @@ class TreeTest {
         new Entry<>(13, "foo13"), new Entry<>(14, "foo14")});
   }
 
+  @Test
+  public void addDuplicateValuesTest() {
+    Tree<Integer, String> tree = new Tree<>();
+
+    tree.add(1, "foo8");
+    tree.add(2, "foo5");
+    tree.add(3, "foo_31");
+    tree.add(3, "foo_32");
+    tree.add(7, "foo7");
+
+    Entry[] iterationResult = StreamSupport.stream(tree.spliterator(), false)
+        .toArray(Entry[]::new);
+
+    assertThat(iterationResult).isEqualTo(new Entry[]{
+        new Entry<>(1, "foo8"), new Entry<>(2, "foo5"), new Entry<>(3, "foo_31"),
+        new Entry<>(7, "foo7")});
+  }
+
 }

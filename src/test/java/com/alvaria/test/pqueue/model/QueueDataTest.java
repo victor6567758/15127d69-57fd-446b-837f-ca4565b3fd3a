@@ -10,28 +10,28 @@ class QueueDataTest {
   void managementIdTest() {
     int id = 15;
     assertThat(id % 3 == 0 && id % 5 == 0).isTrue();
-    assertThat(QueueData.getOrderCategory(new QueueData(1000, 15))).isEqualTo(OrderCategory.MANAGEMENT);
+    assertThat(new QueueData(1000, 15).getOrderCategory()).isEqualTo(OrderCategory.MANAGEMENT);
   }
 
   @Test
   void vipIdTest() {
     int id = 5;
     assertThat(id % 3 != 0 && id % 5 == 0).isTrue();
-    assertThat(QueueData.getOrderCategory(new QueueData(1000, 5))).isEqualTo(OrderCategory.VIP);
+    assertThat(new QueueData(1000, 5).getOrderCategory()).isEqualTo(OrderCategory.VIP);
   }
 
   @Test
   void priorityIdTest() {
     int id = 3;
     assertThat(id % 3 == 0 && id % 5 != 0).isTrue();
-    assertThat(QueueData.getOrderCategory(new QueueData(1000, 3))).isEqualTo(OrderCategory.PRIORITY);
+    assertThat(new QueueData(1000, 3).getOrderCategory()).isEqualTo(OrderCategory.PRIORITY);
   }
 
   @Test
   void normalIdTest() {
     int id = 22;
     assertThat(id % 3 != 0 && id % 5 != 0).isTrue();
-    assertThat(QueueData.getOrderCategory(new QueueData(1000, 22))).isEqualTo(OrderCategory.NORMAL);
+    assertThat(new QueueData(1000, 22).getOrderCategory()).isEqualTo(OrderCategory.NORMAL);
   }
 
   @Test
@@ -53,4 +53,27 @@ class QueueDataTest {
   void getPriorityVipCategoryTest() {
     assertThat(QueueData.getPriority(OrderCategory.VIP, 10)).isCloseTo(2.0 * 10 * Math.log(10), offset(0.01));
   }
+
+  @Test
+  void comparableEqualTest() {
+    QueueData qd1 = new QueueData(1000, 15);
+    QueueData qd2 = new QueueData(1000, 15);
+    assertThat(qd1.compareTo(qd2)).isEqualTo(0);
+  }
+
+  @Test
+  void comparableNonEqualDifferentTimeTest() {
+    QueueData qd1 = new QueueData(1000, 15);
+    QueueData qd2 = new QueueData(2000, 15);
+    assertThat(qd1.compareTo(qd2)).isEqualTo(-1);
+  }
+
+  @Test
+  void comparableNonEqualDifferentIdTest() {
+    QueueData qd1 = new QueueData(1000, 18);
+    QueueData qd2 = new QueueData(1000, 15);
+    assertThat(qd1.compareTo(qd2)).isEqualTo(1);
+  }
+
+
 }

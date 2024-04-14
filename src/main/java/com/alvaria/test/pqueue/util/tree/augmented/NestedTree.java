@@ -10,13 +10,14 @@ public class NestedTree<KE extends Comparable<? super KE>,
   }
 
 
+
   public int getRankByItem2(KE key) {
-    EntryNested<KE, T> itemNode = (EntryNested<KE, T>) find(key);
+    EntryNested<KE, T> itemNode = (EntryNested<KE, T>) findNoException(key);
     return getRankByItemHelper2((EntryNested<KE, T>) root, itemNode);
   }
 
   public int getFullRank(KE upperKey, KI innerKey) {
-    EntryNested<KE, T> upperNode = (EntryNested<KE, T>) find(upperKey);
+    EntryNested<KE, T> upperNode = (EntryNested<KE, T>) findNoException(upperKey);
     int rank1 = getRankByItemHelper2((EntryNested<KE, T>)root, upperNode);
 
     int rank2 = upperNode.getValue().getRankByItem(innerKey);
@@ -39,6 +40,22 @@ public class NestedTree<KE extends Comparable<? super KE>,
           ((EntryNested<KE, T>) rootEntry.left).getFullContentSize() +
           getRankByItemHelper2((EntryNested<KE, T>) rootEntry.right, itemEntry);
     }
+
+  }
+
+  public void flipSubtrees(KE key1, KE key2) {
+    Entry<KE, T> entry1 = removeNoException(key1);
+    Entry<KE, T> entry2 = removeNoException(key2);
+
+    if (entry1 != null) {
+      add(key2, entry1.getValue());
+    }
+
+    if (entry2 != null) {
+      add(key1, entry2.getValue());
+    }
+
+
 
   }
 }

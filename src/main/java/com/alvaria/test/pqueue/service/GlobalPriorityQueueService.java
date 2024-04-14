@@ -10,7 +10,7 @@ public interface GlobalPriorityQueueService {
 
   List<Long> getIdListSortedByPriority(int curTimeEpochSec);
 
-  void remove(long id);
+  void remove(long id, int curTimeEpochSec);
 
   int getPosition(long id, int curTimeEpochSec);
 

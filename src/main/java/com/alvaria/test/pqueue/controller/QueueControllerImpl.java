@@ -28,7 +28,7 @@ public class QueueControllerImpl implements QueueController {
   }
 
   public void remove(long id) {
-    globalPriorityQueue.remove(id);
+    globalPriorityQueue.remove(id, Util.getNowCurrentEpochSeconds());
   }
 
   public long getPosition(long id) {
