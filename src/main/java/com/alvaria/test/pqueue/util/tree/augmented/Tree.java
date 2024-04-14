@@ -149,17 +149,20 @@ public class Tree<K extends Comparable<? super K>, T> implements Iterable<Entry<
 
   public Entry<K, T> removeMinElement() {
     Entry<K, T> minElement = min();
+    if (minElement == null) {
+      throw new IllegalArgumentException("Cannot find minimum element");
+    }
+
     root = minElement.remove();
     return minElement;
   }
 
   public Entry<K, T> min() {
-    Iterator<Entry<K, T>> iterator = iterator();
-    if (iterator.hasNext()) {
-      return iterator.next();
+    Entry<K, T> minEntry= root.min();
+    if (minEntry == null) {
+      throw new IllegalArgumentException("Cannot find minimum element");
     }
-
-    throw new IllegalArgumentException("Cannot find minimum element");
+    return minEntry;
   }
 
   public Entry<K, T> getItemWithRank(int rank) {

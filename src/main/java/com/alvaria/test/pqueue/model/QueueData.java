@@ -19,7 +19,6 @@ public class QueueData implements Comparable<QueueData>{
     orderCategory = getOrderCategory(id);
   }
 
-  @VisibleForTesting
   public static double getPriority(OrderCategory queueType, int secs) {
 
     if (secs < 0) {

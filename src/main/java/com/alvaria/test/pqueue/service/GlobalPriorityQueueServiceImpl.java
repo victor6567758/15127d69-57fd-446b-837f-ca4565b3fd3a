@@ -13,7 +13,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
 import java.util.stream.StreamSupport;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.tuple.ImmutablePair;
+import org.apache.commons.lang3.tuple.Pair;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -38,6 +42,14 @@ public class GlobalPriorityQueueServiceImpl implements GlobalPriorityQueueServic
       {MANAGEMENT_INTERNAL_PRIORITY, INTERNAL_PRIORITY1, VIP_INTERNAL_PRIORITY, INTERNAL_PRIORITY2}
       // 11..
   };
+
+  @RequiredArgsConstructor
+  @Getter
+  private static class RemovedEntry {
+    private final int internalPriority;
+    private final Entry<QueueData, Integer> removedEntry;
+    private final Tree<QueueData, Integer> removedTree;
+  }
 
   private final Map<Integer, Long> sumEnqueueTime = new HashMap<>();
   private final Map<Long, QueueData> idDataMap = new HashMap<>();
@@ -88,22 +100,35 @@ public class GlobalPriorityQueueServiceImpl implements GlobalPriorityQueueServic
 
     proceedTime(curTimeEpochSec);
 
-    Entry<Integer, Tree<QueueData, Integer>> subtreeEntry = tree.min();
-    Entry<QueueData, Integer> minVal = subtreeEntry.getValue().removeMinElement();
+    RemovedEntry removedEntry = removeFirstMinEntry();
+    int curIntPriority = removedEntry.getInternalPriority();
 
-    int curIntPriority = subtreeEntry.getKey();
     tree.remove(curIntPriority);
-    tree.add(curIntPriority, subtreeEntry.getValue());
+    tree.add(curIntPriority, removedEntry.getRemovedTree());
 
-    QueueData removed = idDataMap.remove(minVal.getKey().getId());
+    QueueData removed = idDataMap.remove(removedEntry.getRemovedEntry().getKey().getId());
     if (removed == null) {
-      throw new IllegalArgumentException("Data with Key " + minVal.getKey().getId() + " not found");
+      throw new IllegalArgumentException("Data with Key " + removedEntry.getRemovedEntry().getKey().getId() + " not found");
     }
 
     long existingSum = sumEnqueueTime.getOrDefault(curIntPriority, 0L);
     sumEnqueueTime.put(curIntPriority, existingSum - removed.getEnqueueTimeSec());
 
+    if (log.isDebugEnabled()) {
+      log.debug("Dequeued element with internal priority: {}, contract priority: {}, element: {}, curN: {}",
+          curIntPriority, QueueData.getPriority(removed.getOrderCategory(), curN), removed, curN);
+    }
+
     return removed;
+  }
+
+  private RemovedEntry removeFirstMinEntry() {
+    for (Entry<Integer, Tree<QueueData, Integer>> upValue : tree) {
+      if (upValue.getValue().size() > 0) {
+        return new RemovedEntry(upValue.getKey(), upValue.getValue().removeMinElement(), upValue.getValue());
+      }
+    }
+    throw new IllegalArgumentException("Empty tree");
   }
 
   @Override
@@ -398,6 +423,10 @@ public class GlobalPriorityQueueServiceImpl implements GlobalPriorityQueueServic
         }
       }
 
+    } else if (prevExpectedIntPNormal == curExpectedIntPNormal &&
+        prevExpectedIntPPriority == curExpectedIntPPriority) {
+      // no change in priorities
+      // skip
     } else {
       throw new IllegalArgumentException();
     }

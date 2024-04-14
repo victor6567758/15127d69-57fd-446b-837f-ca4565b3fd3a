@@ -1,5 +1,6 @@
 package com.alvaria.test.pqueue.util.tree.augmented;
 
+import com.alvaria.test.pqueue.model.QueueData;
 import java.util.NoSuchElementException;
 
 public class NestedTree<KE extends Comparable<? super KE>,
@@ -8,7 +9,6 @@ public class NestedTree<KE extends Comparable<? super KE>,
   public NestedTree() {
     super(EntryNested::new);
   }
-
 
 
   public int getRankByItem2(KE key) {
