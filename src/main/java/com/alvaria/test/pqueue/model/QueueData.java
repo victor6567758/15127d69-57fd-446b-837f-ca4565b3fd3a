@@ -1,8 +1,7 @@
 package com.alvaria.test.pqueue.model;
 
-import com.google.common.annotations.VisibleForTesting;
-import lombok.Data;
 import lombok.Getter;
+import lombok.Setter;
 import lombok.ToString;
 
 @Getter
@@ -13,26 +12,30 @@ public class QueueData implements Comparable<QueueData>{
   private final long id;
   private final OrderCategory orderCategory;
 
+  @Setter
+  private long timeInQueueSec = -1;
+
   public QueueData(int enqueueTimeSec, long id) {
     this.enqueueTimeSec = enqueueTimeSec;
     this.id = id;
     orderCategory = getOrderCategory(id);
   }
 
-  public static double getPriority(OrderCategory queueType, int secs) {
+  public static double getPriority(OrderCategory queueType, int secsInQueue) {
 
-    if (secs < 0) {
+    if (secsInQueue < 0) {
       throw new IllegalArgumentException("Invalid number of seconds for queued data");
     }
 
     return switch (queueType) {
-      case VIP -> secs > 0 ? Math.max(4.0, 2.0 * secs * Math.log(secs)) : 4.0;
-      case NORMAL -> secs;
-      case PRIORITY -> secs > 0 ? Math.max(3.0, secs * Math.log(secs)) : 3.0;
+      case VIP -> secsInQueue > 0 ? Math.max(4.0, 2.0 * secsInQueue * Math.log(secsInQueue)) : 4.0;
+      case NORMAL -> secsInQueue;
+      case PRIORITY -> secsInQueue > 0 ? Math.max(3.0, secsInQueue * Math.log(secsInQueue)) : 3.0;
       case MANAGEMENT -> Double.MAX_VALUE;
       default -> throw new IllegalArgumentException("Queue type is invalid");
     };
   }
+
 
   private OrderCategory getOrderCategory(long id) {
     boolean div3 = id % 3 == 0;
