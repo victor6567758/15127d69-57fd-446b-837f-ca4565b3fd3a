@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>2.5.7</version>
+		<version>3.2.5</version>
 		<relativePath/>
 	</parent>
 
@@ -17,13 +17,12 @@
 	<description>Alvaria Test</description>
 
 	<properties>
-		<java.version>17</java.version>
-		<commons-lang3-ver>3.12.0</commons-lang3-ver>
-		<commons-collections4-ver>4.4</commons-collections4-ver>
-		<testcontainers-ver>1.16.3</testcontainers-ver>
-		<actuator-ver>2.6.6</actuator-ver>
+		<java.version>21</java.version>
+		<commons-lang3-ver>3.14.0</commons-lang3-ver>
+		<commons-collections4-ver>4.5.0-M1</commons-collections4-ver>
 		<guava-ver>23.0</guava-ver>
 		<spring-fox-ver>3.0.0</spring-fox-ver>
+		<testcontainers-ver>1.19.7</testcontainers-ver>
 	</properties>
 
 
@@ -69,13 +68,13 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
-			<version>${actuator-ver}</version>
 		</dependency>
 
 
 		<dependency>
 			<groupId>org.projectlombok</groupId>
 			<artifactId>lombok</artifactId>
+			<version>1.18.30</version>
 			<optional>true</optional>
 		</dependency>
 
@@ -142,6 +141,14 @@
 		<plugins>
 
 			<plugin>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<configuration>
+					<source>21</source>
+					<target>21</target>
+				</configuration>
+			</plugin>
+
+			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<executions>
@@ -192,7 +199,7 @@
 			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
-				<version>0.8.7</version>
+				<version>0.8.12</version>
 				<executions>
 					<execution>
 						<goals>

@@ -3,7 +3,7 @@ package com.alvaria.test.pqueue.controller;
 import com.alvaria.test.pqueue.model.response.QueueDataResponse;
 import java.time.LocalDateTime;
 import java.util.List;
-import javax.validation.constraints.Min;
+import jakarta.validation.constraints.Min;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;

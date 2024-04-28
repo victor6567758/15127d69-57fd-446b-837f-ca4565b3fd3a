@@ -20,7 +20,7 @@ public class QueueControllerImpl implements QueueController {
   }
 
   public QueueDataResponse dequeueOrder() {
-    return new QueueDataResponse(globalPriorityQueue.dequeue(Util.getNowCurrentEpochSeconds()));
+    return new QueueDataResponse(globalPriorityQueue.dequeue());
   }
 
   public List<Long> getIdListSortedByPriority() {
@@ -28,7 +28,7 @@ public class QueueControllerImpl implements QueueController {
   }
 
   public void remove(long id) {
-    globalPriorityQueue.remove(id, Util.getNowCurrentEpochSeconds());
+    globalPriorityQueue.remove(id);
   }
 
   public long getPosition(long id) {

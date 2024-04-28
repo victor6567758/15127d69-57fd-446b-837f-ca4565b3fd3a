@@ -35,6 +35,26 @@ class QueueDataTest {
   }
 
   @Test
+  void getPriorityNormalCategoryZeroTimeTest() {
+    assertThat(QueueData.getPriority(OrderCategory.NORMAL, 0)).isCloseTo(0, offset(0.01));
+  }
+
+  @Test
+  void getPriorityManagementCategoryZeroTimeTest() {
+    assertThat(QueueData.getPriority(OrderCategory.MANAGEMENT, 0)).isCloseTo(Double.MAX_VALUE, offset(0.01));
+  }
+
+  @Test
+  void getPriorityPriorityCategoryZeroTimeTest() {
+    assertThat(QueueData.getPriority(OrderCategory.PRIORITY, 0)).isCloseTo(3.0, offset(0.01));
+  }
+
+  @Test
+  void getPriorityVipCategoryZeroTimeTest() {
+    assertThat(QueueData.getPriority(OrderCategory.VIP, 0)).isCloseTo(4.0, offset(0.01));
+  }
+
+  @Test
   void getPriorityNormalCategoryTest() {
     assertThat(QueueData.getPriority(OrderCategory.NORMAL, 10)).isCloseTo(10, offset(0.01));
   }
@@ -46,12 +66,12 @@ class QueueDataTest {
 
   @Test
   void getPriorityPriorityCategoryTest() {
-    assertThat(QueueData.getPriority(OrderCategory.PRIORITY, 10)).isCloseTo(10 * Math.log(10), offset(0.01));
+    assertThat(QueueData.getPriority(OrderCategory.PRIORITY, 10)).isCloseTo(10 * Math.log10(10), offset(0.01));
   }
 
   @Test
   void getPriorityVipCategoryTest() {
-    assertThat(QueueData.getPriority(OrderCategory.VIP, 10)).isCloseTo(2.0 * 10 * Math.log(10), offset(0.01));
+    assertThat(QueueData.getPriority(OrderCategory.VIP, 10)).isCloseTo(2.0 * 10 * Math.log10(10), offset(0.01));
   }
 
   @Test

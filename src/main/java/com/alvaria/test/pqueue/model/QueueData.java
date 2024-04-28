@@ -1,11 +1,13 @@
 package com.alvaria.test.pqueue.model;
 
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 
 @Getter
 @ToString
+@EqualsAndHashCode(exclude = {"timeInQueueSec"})
 public class QueueData implements Comparable<QueueData>{
 
   private final int enqueueTimeSec;
@@ -13,7 +15,7 @@ public class QueueData implements Comparable<QueueData>{
   private final OrderCategory orderCategory;
 
   @Setter
-  private long timeInQueueSec = -1;
+  private int timeInQueueSec = -1;
 
   public QueueData(int enqueueTimeSec, long id) {
     this.enqueueTimeSec = enqueueTimeSec;
@@ -21,16 +23,23 @@ public class QueueData implements Comparable<QueueData>{
     orderCategory = getOrderCategory(id);
   }
 
-  public static double getPriority(OrderCategory queueType, int secsInQueue) {
+  public double getPriority() {
+    if (timeInQueueSec < 0) {
+      throw new IllegalArgumentException("Invalid time in queue");
+    }
+    return QueueData.getPriority(orderCategory, timeInQueueSec);
+  }
+
+  public static double getPriority(OrderCategory orderCategory, long secsInQueue) {
 
     if (secsInQueue < 0) {
       throw new IllegalArgumentException("Invalid number of seconds for queued data");
     }
 
-    return switch (queueType) {
-      case VIP -> secsInQueue > 0 ? Math.max(4.0, 2.0 * secsInQueue * Math.log(secsInQueue)) : 4.0;
+    return switch (orderCategory) {
+      case VIP -> secsInQueue > 0 ? Math.max(4.0, 2.0 * secsInQueue * Math.log10(secsInQueue)) : 4.0;
       case NORMAL -> secsInQueue;
-      case PRIORITY -> secsInQueue > 0 ? Math.max(3.0, secsInQueue * Math.log(secsInQueue)) : 3.0;
+      case PRIORITY -> secsInQueue > 0 ? Math.max(3.0, secsInQueue * Math.log10(secsInQueue)) : 3.0;
       case MANAGEMENT -> Double.MAX_VALUE;
       default -> throw new IllegalArgumentException("Queue type is invalid");
     };

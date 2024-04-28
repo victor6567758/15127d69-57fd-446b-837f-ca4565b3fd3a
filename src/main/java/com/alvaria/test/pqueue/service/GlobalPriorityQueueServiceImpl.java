@@ -1,52 +1,57 @@
 package com.alvaria.test.pqueue.service;
 
+import com.alvaria.test.pqueue.model.OrderCategory;
 import com.alvaria.test.pqueue.model.QueueData;
 import com.alvaria.test.pqueue.util.Util;
-import com.alvaria.test.pqueue.util.tree.augmented.Entry;
-import com.alvaria.test.pqueue.util.tree.augmented.NestedTree;
-import com.alvaria.test.pqueue.util.tree.augmented.Tree;
 import com.google.common.annotations.VisibleForTesting;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.function.Function;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.stream.Streams;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 
+@Primary
 @Service
 @Slf4j
 public class GlobalPriorityQueueServiceImpl implements GlobalPriorityQueueService {
 
+  private final Comparator<QueueData> comparator = Comparator.comparing(
+          (Function<QueueData, Double>) o ->
+              QueueData.getPriority(o.getOrderCategory(), o.getTimeInQueueSec())).reversed()
+      .thenComparingLong(QueueData::getId);
 
-  @RequiredArgsConstructor
-  @Getter
-  private static class RemovedEntry {
-    private final int internalPriority;
-    private final Entry<QueueData, Integer> removedEntry;
-    private final Tree<QueueData, Integer> removedTree;
-  }
+  private final SortedSet<QueueData> ordered = new TreeSet<>(comparator);
 
-  private final Map<Integer, Long> sumEnqueueTime = new HashMap<>();
-  private final Map<Long, QueueData> idDataMap = new HashMap<>();
-  private final NestedTree<Integer, QueueData, Tree<QueueData, Integer>> tree = new NestedTree<>();
+  @SuppressWarnings("unchecked")
+  private final LinkedHashMap<Long, QueueData>[] queues = new LinkedHashMap[]{
+      new LinkedHashMap<>(),
+      new LinkedHashMap<>(),
+      new LinkedHashMap<>(),
+      new LinkedHashMap<>()
+  };
 
-  @VisibleForTesting
+
   @Getter
   private int startSec = -1;
 
-  @VisibleForTesting
   @Getter
-  private int curSeconds = -1;
+  private int curSecondsSinceStart = -1;
 
-  @VisibleForTesting
   @Getter
-  private int prevSeconds = -1;
+  private int prevSecondsSinceStart = -1;
 
-  public GlobalPriorityQueueServiceImpl() {
-
-  }
+  @Getter
+  private long sumEnqueueTimeSec;
 
   @Override
   public synchronized void enqueue(QueueData queueData) {
@@ -56,163 +61,174 @@ public class GlobalPriorityQueueServiceImpl implements GlobalPriorityQueueServic
       throw new IllegalArgumentException("ID must be greater than 0");
     }
 
-    long timeInQueue = queueData.getEnqueueTimeSec() - startSec;
-    if (timeInQueue < 0) {
-      throw new IllegalArgumentException("Invalid time in queue: " + timeInQueue);
-    }
-    queueData.setTimeInQueueSec(timeInQueue);
+    queueData.setTimeInQueueSec(0);
 
+    QueueData prev = queues[queueData.getOrderCategory().getIdx()].putIfAbsent(queueData.getId(),
+        queueData);
+    if (prev != null) {
+      throw new IllegalArgumentException("Key with ID: " + queueData.getId() + " exists");
+    }
+
+    sumEnqueueTimeSec += queueData.getEnqueueTimeSec();
   }
 
   @Override
-  public synchronized QueueData dequeue(int curTimeEpochSec) {
+  public synchronized QueueData dequeue() {
 
-    proceedTime(curTimeEpochSec);
+    QueueData queueData = Arrays.stream(queues)
+        .filter(entry -> !entry.isEmpty())
+        .map(e -> e.lastEntry().getValue())
+        .max(Comparator.comparingDouble(QueueData::getPriority))
+        .orElseThrow(() -> new IllegalArgumentException("No top"));
 
-    RemovedEntry removedEntry = removeFirstMinEntry();
-    int curIntPriority = removedEntry.getInternalPriority();
+    sumEnqueueTimeSec -= queueData.getEnqueueTimeSec();
 
-    tree.remove(curIntPriority);
-    tree.add(curIntPriority, removedEntry.getRemovedTree());
-
-    QueueData removed = idDataMap.remove(removedEntry.getRemovedEntry().getKey().getId());
-    if (removed == null) {
-      throw new IllegalArgumentException("Data with Key " + removedEntry.getRemovedEntry().getKey().getId() + " not found");
+    // avoid rounding errors
+    if (getTotalSize() == 0) {
+      sumEnqueueTimeSec = 0;
     }
 
-    long existingSum = sumEnqueueTime.getOrDefault(curIntPriority, 0L);
-    sumEnqueueTime.put(curIntPriority, existingSum - removed.getEnqueueTimeSec());
+    return queues[queueData.getOrderCategory().getIdx()].remove(queueData.getId());
 
-    if (log.isDebugEnabled()) {
-      log.debug("Dequeued element with internal priority: {}, contract priority: {}, element: {}, curN: {}",
-          curIntPriority, QueueData.getPriority(removed.getOrderCategory(), curSeconds), removed,
-          curSeconds);
-    }
-
-    return removed;
   }
 
 
   @Override
   public synchronized List<Long> getIdListSortedByPriority(int curTimeEpochSec) {
 
-    proceedTime(curTimeEpochSec);
-
-    List<Long> result = new ArrayList<>();
-    for (Entry<Integer, Tree<QueueData, Integer>> upValue : tree) {
-      if (log.isDebugEnabled()) {
-        log.debug("Subtree of the priority: {} has size: {}", upValue.getKey(),
-            upValue.getValue().size());
-      }
-
-      for (Entry<QueueData, Integer> inValue : upValue.getValue()) {
-        result.add(inValue.getKey().getId());
-      }
+    // recalculate the priority list
+    if (proceedTime(curTimeEpochSec)) {
+      advanceTime(curTimeEpochSec);
     }
 
-    return result;
+    return new ArrayList<>(ordered.stream().map(QueueData::getId).toList());
   }
-
-  @VisibleForTesting
-  void debugQueueOutput() {
-    log.debug("---- debug started ----");
-    log.debug("PrevN: {}, CurN: {}", prevSeconds, curSeconds);
-
-    for (Entry<Integer, Tree<QueueData, Integer>> upValue : tree) {
-      log.debug("Subtree of the priority: {} has size: {}", upValue.getKey(),
-          upValue.getValue().size());
-
-      for (Entry<QueueData, Integer> inValue : upValue.getValue()) {
-        log.debug("Internal priority: {}, Contract priority: {}, queue data: {}",
-            upValue.getKey(),
-            QueueData.getPriority(inValue.getKey().getOrderCategory(), curSeconds),
-            inValue.getKey());
-      }
-    }
-
-    if (log.isDebugEnabled()) {
-      log.debug("---- debug finished ----");
-    }
-  }
-
 
   @Override
-  public synchronized void remove(long id, int curTimeEpochSec) {
+  public synchronized QueueData remove(long id) {
+    for (Map<Long, QueueData> map : queues) {
 
-    proceedTime(curTimeEpochSec);
-
-    QueueData queueDataToRemove = idDataMap.get(id);
-    if (queueDataToRemove == null) {
-      throw new IllegalArgumentException("Data with Key " + id + " not found");
+      QueueData old = map.remove(id);
+      if (old != null) {
+        sumEnqueueTimeSec -= old.getEnqueueTimeSec();
+        return old;
+      }
     }
 
+    throw new IllegalArgumentException("Cannot remove via id " + id);
 
   }
 
 
   @Override
   public synchronized int getPosition(long id, int curTimeEpochSec) {
-    proceedTime(curTimeEpochSec);
 
-    QueueData queueData = idDataMap.get(id);
-    if (queueData == null) {
-      throw new IllegalArgumentException("Data with Key " + id + " not found");
+    // recalculate the priority list
+    if (proceedTime(curTimeEpochSec)) {
+      advanceTime(curTimeEpochSec);
     }
 
-    return -1;
+    QueueData queueData = Streams.of(queues).map(e -> e.get(id))
+        .filter(Objects::nonNull).findAny().orElseThrow(
+            () -> new IllegalArgumentException("No  data for id: " + id));
+
+    return ordered.headSet(queueData).size();
   }
 
   @Override
   public synchronized double getAverageWaitTime(int curTimeEpochSec) {
-    return 0;
+    int totalSize = getTotalSize();
+    if (totalSize == 0) {
+      return 0.0;
+    }
+
+    resolveCurTime(curTimeEpochSec);
+    return ((double) curTimeEpochSec * totalSize - sumEnqueueTimeSec) / totalSize;
   }
 
   @Override
   public synchronized void clear() {
-
+    sumEnqueueTimeSec = 0;
+    ordered.clear();
+    Arrays.stream(queues).forEach(LinkedHashMap::clear);
   }
 
   @Override
   public synchronized void initialize(int curTimeEpochSec) {
-    if (curSeconds != -1) {
+    if (curSecondsSinceStart != -1) {
       throw new IllegalArgumentException("Initialized to be called firstly");
     }
     startSec = curTimeEpochSec;
-    prevSeconds = -1;
-    curSeconds = 0;
+    prevSecondsSinceStart = -1;
+    curSecondsSinceStart = 0;
   }
 
-  @VisibleForTesting
-  void reset() {
+  @Override
+  public synchronized void reset() {
     clear();
 
     startSec = -1;
-    curSeconds = -1;
-    prevSeconds = -1;
+    curSecondsSinceStart = -1;
+    prevSecondsSinceStart = -1;
   }
 
-  private RemovedEntry removeFirstMinEntry() {
-    for (Entry<Integer, Tree<QueueData, Integer>> upValue : tree) {
-      if (upValue.getValue().size() > 0) {
-        return new RemovedEntry(upValue.getKey(), upValue.getValue().removeMinElement(), upValue.getValue());
+  @VisibleForTesting
+  public synchronized void debugQueueOutput() {
+    log.debug("---- debug started ----");
+    log.debug("prevSecondsSinceStart: {}, curSecondsSinceStart: {}",
+        prevSecondsSinceStart, curSecondsSinceStart);
+
+
+    for (QueueData entry : ordered) {
+      log.debug("Queue entry: {}, current priority: {}", entry,
+          QueueData.getPriority(entry.getOrderCategory(), entry.getTimeInQueueSec()));
+    }
+
+    log.debug("---- debug finished ----");
+  }
+
+
+  @Override
+  public synchronized int getTotalSize() {
+    return queues[OrderCategory.MANAGEMENT.getIdx()].size() +
+        queues[OrderCategory.VIP.getIdx()].size() +
+        queues[OrderCategory.NORMAL.getIdx()].size() +
+        queues[OrderCategory.PRIORITY.getIdx()].size();
+  }
+
+
+  @Override
+  public synchronized boolean proceedTime(int curTimeEpochSec) {
+    int newCurSecondsSinceStart = resolveCurTime(curTimeEpochSec);
+
+    if (curSecondsSinceStart != newCurSecondsSinceStart) {
+      prevSecondsSinceStart = curSecondsSinceStart;
+      curSecondsSinceStart = newCurSecondsSinceStart;
+      if (log.isDebugEnabled()) {
+        log.debug("New time points: prev: {}, current: {}", prevSecondsSinceStart,
+            curSecondsSinceStart);
       }
-    }
-    throw new IllegalArgumentException("Empty tree");
-  }
-
-  private boolean removeHelper(QueueData queueData, int intPriority) {
-    Entry<Integer, Tree<QueueData, Integer>> subtreeEntry = tree.findByKey(intPriority);
-    if (subtreeEntry != null) {
-      subtreeEntry = tree.remove(intPriority);
-      subtreeEntry.getValue().removeNoException(queueData);
-      tree.add(intPriority, subtreeEntry.getValue());
       return true;
-    } else {
-      return false;
     }
+
+    return false;
   }
 
-  private void proceedTime(int curTimeEpochSec) {
+  private void advanceTime(int curTimeEpochSec) {
+
+    ordered.clear();
+
+    Arrays.stream(queues)
+        .filter(entry -> !entry.isEmpty())
+        .map(e -> e.lastEntry().getValue())
+        .forEach(e -> {
+          e.setTimeInQueueSec(curTimeEpochSec - e.getEnqueueTimeSec());
+          ordered.add(e);
+        });
+
+  }
+
+  private int resolveCurTime(int curTimeEpochSec) {
     if (startSec == -1) {
       throw new IllegalArgumentException("Did you forget to call initialize(...)?");
     }
@@ -224,40 +240,14 @@ public class GlobalPriorityQueueServiceImpl implements GlobalPriorityQueueServic
           Util.epochSecondToString(startSec)));
     }
 
-    int newCurN = curTimeEpochSec - startSec;
-    if (newCurN == 0) {
+    int newCurSecondsSinceStart = curTimeEpochSec - startSec;
+    if (newCurSecondsSinceStart == 0) {
       throw new IllegalArgumentException(
           "Time should start from the next second from initialization");
     }
 
-    if (curSeconds != newCurN) {
-      prevSeconds = curSeconds;
-      curSeconds = newCurN;
-      if (log.isDebugEnabled()) {
-        log.debug("New time points: prev: {}, current: {}", prevSeconds, curSeconds);
-      }
-
-      advanceTime();
-
-    }
-  }
-
-
-
-  private void advanceTime() {
-
+    return newCurSecondsSinceStart;
 
   }
-
-
-  private void unmergeTrees(Tree<QueueData, Integer> priorityTree,
-      Tree<QueueData, Integer> normalTree) {
-
-  }
-
-  private Tree<QueueData, Integer> mergeTrees(int priority1, int priority2) {
-    return Util.mergeTwoEntries(tree, priority1, priority2);
-  }
-
 
 }

@@ -33,7 +33,7 @@ public class QueueControllerTestIT {
   private static final int SERVICE_PORT = 8080;
 
   @ClassRule
-  public static GenericContainer<?> container = new GenericContainer<>("adoptopenjdk/openjdk11:alpine-jre")
+  public static GenericContainer<?> container = new GenericContainer<>("adoptopenjdk/openjdk21:alpine-jre")
       .withExposedPorts(8080)
       .withCopyFileToContainer(MountableFile.forHostPath(Paths.get("target/pqueue.jar")), "/pqueue/pqueue.jar")
       .withCommand("java", "-Djava.security.egd=file:/dev/./urandom", "-jar", "-Dspring.profiles.active=prod", "/pqueue/pqueue.jar")
