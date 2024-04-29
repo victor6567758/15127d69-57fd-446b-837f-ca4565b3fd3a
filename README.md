@@ -9,8 +9,7 @@ there will be the most recent messages on the top.
    * Implicitly accepts the current time
 2. dequeue
    * Our graphs are monotonically growing, so we can pull the orders from the top 
-   * Accepts the current time
-(tails of our queues) and calculate the max priority.  
+   * Accepts the current time and calculate the max priority.  
 3. getPosition
    * Requires reconstruction of the whole BST, then we use ```HashMap.headSet``` 
    * Accepts the current time
