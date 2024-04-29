@@ -32,6 +32,7 @@ public class GlobalPriorityQueueServiceImpl implements GlobalPriorityQueueServic
 
   private final SortedSet<QueueData> ordered = new TreeSet<>(comparator);
 
+  @Getter
   @SuppressWarnings("unchecked")
   private final LinkedHashMap<Long, QueueData>[] queues = new LinkedHashMap[]{
       new LinkedHashMap<>(),
@@ -50,7 +51,6 @@ public class GlobalPriorityQueueServiceImpl implements GlobalPriorityQueueServic
   @Getter
   private int prevSecondsSinceStart = -1;
 
-  @Getter
   private long sumEnqueueTimeSec;
 
   @Override
@@ -73,8 +73,22 @@ public class GlobalPriorityQueueServiceImpl implements GlobalPriorityQueueServic
   }
 
   @Override
-  public synchronized QueueData dequeue() {
+  public void recalculateTopWaitTimes(int curTimeEpochSec) {
+    Arrays.stream(queues)
+        .filter(entry -> !entry.isEmpty())
+        .map(e -> e.lastEntry().getValue()).forEach( e -> {
+          e.setTimeInQueueSec(curTimeEpochSec - e.getEnqueueTimeSec());
+        });
+  }
 
+  @Override
+  public synchronized QueueData dequeue(int curTimeEpochSec) {
+
+    proceedTime(curTimeEpochSec);
+
+    recalculateTopWaitTimes(curTimeEpochSec);
+
+    // implicitly uses the previous current time
     QueueData queueData = Arrays.stream(queues)
         .filter(entry -> !entry.isEmpty())
         .map(e -> e.lastEntry().getValue())

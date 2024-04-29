@@ -71,7 +71,7 @@ class QueueControllerTest {
 
     LocalDateTime now = LocalDateTime.now();
     int secs = Util.getSeconds(now);
-    given(queueService.dequeue()).willReturn(new QueueData(secs, 2L));
+    given(queueService.dequeue(Util.getSeconds(LocalDateTime.now()))).willReturn(new QueueData(secs, 2L));
 
     ResponseEntity<QueueDataResponse> response = restTemplate.getForEntity("/api/top", QueueDataResponse.class);
 

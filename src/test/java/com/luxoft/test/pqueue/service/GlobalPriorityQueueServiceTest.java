@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.offset;
 import static org.mockito.Mockito.doReturn;
 
+import com.luxoft.test.pqueue.model.OrderCategory;
 import com.luxoft.test.pqueue.model.QueueData;
 import com.luxoft.test.pqueue.util.Util;
 import java.util.Comparator;
@@ -40,24 +41,6 @@ class GlobalPriorityQueueServiceTest {
     assertThat(service.getPrevSecondsSinceStart()).isEqualTo(-1);
   }
 
-//  @Test
-//  public void timeInQueueTimeTest() {
-//    QueueData queueData1 = new QueueData(epochStartSec + 1, 1L);
-//    service.enqueue(queueData1);
-//    assertThat(queueData1.getTimeInQueueSec()).isEqualTo(0);
-//
-//    QueueData queueData2 = new QueueData(epochStartSec + 2, 2L);
-//    service.enqueue(queueData2);
-//    assertThat(queueData2.getTimeInQueueSec()).isEqualTo(0);
-//    assertThat(queueData1.getTimeInQueueSec()).isEqualTo(1);
-//
-//    QueueData queueData3 = new QueueData(epochStartSec + 3, 3L);
-//    service.enqueue(queueData3);
-//    assertThat(queueData3.getTimeInQueueSec()).isEqualTo(0);
-//    assertThat(queueData2.getTimeInQueueSec()).isEqualTo(1);
-//    assertThat(queueData1.getTimeInQueueSec()).isEqualTo(2);
-//  }
-
   @Test
   public void advanceTimeTest() {
 
@@ -90,7 +73,7 @@ class GlobalPriorityQueueServiceTest {
   @Test
   void dequeueEmptyTest() {
     Assertions.assertThrows(IllegalArgumentException.class, () -> {
-      service.dequeue();
+      service.dequeue(epochStartSec + 3);
     });
   }
 
@@ -119,17 +102,17 @@ class GlobalPriorityQueueServiceTest {
     double normalP = normalQueueData.getPriority();
     assertThat(normalP).isEqualTo(0);
 
-    QueueData dataFirst = service.dequeue();
+    QueueData dataFirst = service.dequeue(epochStartSec + 1);
     assertThat(dataFirst).isEqualTo(vipQueueData);
 
-    QueueData dataSecond = service.dequeue();
+    QueueData dataSecond = service.dequeue(epochStartSec + 1);
     assertThat(dataSecond).isEqualTo(priorityQueueData);
 
-    QueueData dataLast = service.dequeue();
+    QueueData dataLast = service.dequeue(epochStartSec + 1);
     assertThat(dataLast).isEqualTo(normalQueueData);
 
     Assertions.assertThrows(IllegalArgumentException.class, () -> {
-      service.dequeue();
+      service.dequeue(epochStartSec + 1);
     });
 
   }
@@ -167,13 +150,13 @@ class GlobalPriorityQueueServiceTest {
     assertThat(vipPriority).isGreaterThan(normalPriority);
     assertThat(normalPriority).isGreaterThan(priorityPriority);
 
-    QueueData dataFirst = service.dequeue();
+    QueueData dataFirst = service.dequeue(epochStartSec + 5);
     assertThat(dataFirst).isEqualTo(vipQueueData);
 
-    QueueData dataSecond = service.dequeue();
+    QueueData dataSecond = service.dequeue(epochStartSec + 5);
     assertThat(dataSecond).isEqualTo(normalQueueData);
 
-    QueueData dataLast = service.dequeue();
+    QueueData dataLast = service.dequeue(epochStartSec + 5);
     assertThat(dataLast).isEqualTo(priorityQueueData);
 
   }
@@ -199,15 +182,55 @@ class GlobalPriorityQueueServiceTest {
     QueueData old = service.remove(vipQueueData.getId());
     assertThat(old).isEqualTo(vipQueueData);
 
-    QueueData dataFirst = service.dequeue();
+    QueueData dataFirst = service.dequeue(epochStartSec + 1);
     assertThat(dataFirst).isEqualTo(priorityQueueData);
 
-    QueueData dataSecond = service.dequeue();
+    QueueData dataSecond = service.dequeue(epochStartSec + 1);
     assertThat(dataSecond).isEqualTo(normalQueueData);
 
     Assertions.assertThrows(IllegalArgumentException.class, () -> {
-      service.dequeue();
+      service.dequeue(epochStartSec + 1);
     });
+  }
+
+  @Test
+  void correctTimeInQueueOnDequeueTest() {
+    QueueData priorityQueueData = new QueueData(epochStartSec + 1, 3);
+    QueueData vipQueueData = new QueueData(epochStartSec + 2, 5);
+    QueueData normalQueueData = new QueueData(epochStartSec + 3, 22);
+
+    service.enqueue(normalQueueData);
+    service.enqueue(vipQueueData);
+    service.enqueue(priorityQueueData);
+
+    service.recalculateTopWaitTimes(epochStartSec + 5);
+    int normalWaitTime = service.getQueues()[OrderCategory.NORMAL.getIdx()].lastEntry().getValue().getTimeInQueueSec();
+    int priorityWaitTime = service.getQueues()[OrderCategory.PRIORITY.getIdx()].lastEntry().getValue().getTimeInQueueSec();
+    int vipWaitTime = service.getQueues()[OrderCategory.VIP.getIdx()].lastEntry().getValue().getTimeInQueueSec();
+    assertThat(normalWaitTime).isEqualTo(5 - 3);
+    assertThat(priorityWaitTime).isEqualTo(5 - 1);
+    assertThat(vipWaitTime).isEqualTo(5 - 2);
+
+
+    service.recalculateTopWaitTimes(epochStartSec + 6);
+    normalWaitTime = service.getQueues()[OrderCategory.NORMAL.getIdx()].lastEntry().getValue().getTimeInQueueSec();
+    priorityWaitTime = service.getQueues()[OrderCategory.PRIORITY.getIdx()].lastEntry().getValue().getTimeInQueueSec();
+    vipWaitTime = service.getQueues()[OrderCategory.VIP.getIdx()].lastEntry().getValue().getTimeInQueueSec();
+
+    assertThat(normalWaitTime).isEqualTo(6 - 3);
+    assertThat(priorityWaitTime).isEqualTo(6 - 1);
+    assertThat(vipWaitTime).isEqualTo(6 - 2);
+
+
+    service.recalculateTopWaitTimes(epochStartSec + 7);
+    normalWaitTime = service.getQueues()[OrderCategory.NORMAL.getIdx()].lastEntry().getValue().getTimeInQueueSec();
+    priorityWaitTime = service.getQueues()[OrderCategory.PRIORITY.getIdx()].lastEntry().getValue().getTimeInQueueSec();
+    vipWaitTime = service.getQueues()[OrderCategory.VIP.getIdx()].lastEntry().getValue().getTimeInQueueSec();
+
+    assertThat(normalWaitTime).isEqualTo(7 - 3);
+    assertThat(priorityWaitTime).isEqualTo(7 - 1);
+    assertThat(vipWaitTime).isEqualTo(7 - 2);
+
   }
 
   @Test
