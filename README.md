@@ -14,7 +14,7 @@ there will be the most recent messages on the top.
    * Requires reconstruction of the whole BST, then we use ```HashMap.headSet``` 
    * Accepts the current time
 4. remove
-   * Removes are fast as we use HashMap
+   * Removes are fast as we use ```HashMap```
 5. getIdListSortedByPriority
    * Requires reconstruction of the whole queue
    * Accepts the current time
