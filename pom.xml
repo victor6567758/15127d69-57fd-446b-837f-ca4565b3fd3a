@@ -9,7 +9,7 @@
 		<relativePath/>
 	</parent>
 
-	<groupId>com.alvaria.test</groupId>
+	<groupId>luxoft.test</groupId>
 	<artifactId>pqueue</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>pqueue</name>
@@ -157,7 +157,7 @@
 							<goal>repackage</goal>
 						</goals>
 						<configuration>
-							<mainClass>com.alvaria.test.pqueue.PQueueApplication</mainClass>
+							<mainClass>luxoft.test.pqueue.PQueueApplication</mainClass>
 							<finalName>pqueue</finalName>
 						</configuration>
 					</execution>
@@ -171,30 +171,6 @@
 					</excludes>
 				</configuration>
 			</plugin>
-
-<!--			<plugin>-->
-<!--				<groupId>org.apache.maven.plugins</groupId>-->
-<!--				<artifactId>maven-checkstyle-plugin</artifactId>-->
-<!--				<version>3.1.0</version>-->
-<!--				<configuration>-->
-<!--					<failsOnError>true</failsOnError>-->
-<!--				</configuration>-->
-<!--				<executions>-->
-<!--					<execution>-->
-<!--						<configuration>-->
-<!--							<configLocation>checkstyle.xml</configLocation>-->
-<!--							<consoleOutput>true</consoleOutput>-->
-<!--							<encoding>UTF-8</encoding>-->
-<!--							<failsOnError>true</failsOnError>-->
-<!--						</configuration>-->
-<!--						<goals>-->
-<!--							<goal>check</goal>-->
-<!--						</goals>-->
-<!--						<id>Checking code style</id>-->
-<!--						<phase>validate</phase>-->
-<!--					</execution>-->
-<!--				</executions>-->
-<!--			</plugin>-->
 
 			<plugin>
 				<groupId>org.jacoco</groupId>

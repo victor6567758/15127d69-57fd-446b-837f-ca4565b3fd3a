@@ -14,6 +14,8 @@ https://iq.opengenus.org/kinetic-heap/
 
 https://www.cs.princeton.edu/courses/archive/fall03/cs528/handouts/faster%20kinetic%20heaps.pdf
 
+https://www.desmos.com/calculator/itvexxgcv7
+
 >>>
 
 PRIORITY QUEUE

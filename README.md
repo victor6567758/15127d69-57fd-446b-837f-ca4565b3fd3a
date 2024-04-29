@@ -2,7 +2,7 @@
 
 ## Design/Implementation considerations
 
-Initially, I had an idea to use something like a priority queue, and an additional Map to keep IDs. However, because priorities are non-decreasing functions of time I decided to keep 4 separate queues  (`com.alvaria.test.pqueue.util.pqueue.OrderPriorityQueueImpl`), thus allowing me to avoid reconstructing them periodically. But this did not help to avoid O(N) complexity when searching by ID. I am still thinking about ideas:
+Initially, I had an idea to use something like a priority queue, and an additional Map to keep IDs. However, because priorities are non-decreasing functions of time I decided to keep 4 separate queues  (`com.luxoft.test.pqueue.util.pqueue.OrderPriorityQueueImpl`), thus allowing me to avoid reconstructing them periodically. But this did not help to avoid O(N) complexity when searching by ID. I am still thinking about ideas:
 - Use kinetic structures or similar (https://en.wikipedia.org/wiki/Kinetic_sorted_list, https://github.com/frankfarrell/kds4j)
 - Use a sorted list and insert data according to current priorities, but change swap entries when one class becomes bigger than another class. For example, as some moment max(3; n log n) will be greater than n, max(4; 2n log n) will be greater than max(3; n log n). We can predict the moment in the future when it happens and adjust our list accordingly. It can be done either in a background thread or lazily, before each read.
 - Another approach would be to keep a sort of read view after each merge operation and reconstruct this view when necessary
@@ -46,7 +46,7 @@ For output another, more ISO based standard is used:
 Swagger and dev tools are disabled in prod profile
 
 - Run integration tests: ```mvn clean verify -P integration-test```
-It uses a light-weight Docker container `com.alvaria.test.pqueue.controller.QueueControllerTestIT`
+It uses a light-weight Docker container `com.luxoft.test.pqueue.controller.QueueControllerTestIT`
 - API documentation: run with local profile and navigate to http://localhost:8080/swagger-ui/#
 
 
