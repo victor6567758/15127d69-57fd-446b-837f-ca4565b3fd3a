@@ -157,7 +157,7 @@
 							<goal>repackage</goal>
 						</goals>
 						<configuration>
-							<mainClass>luxoft.test.pqueue.PQueueApplication</mainClass>
+							<mainClass>com.luxoft.test.pqueue.PQueueApplication</mainClass>
 							<finalName>pqueue</finalName>
 						</configuration>
 					</execution>
